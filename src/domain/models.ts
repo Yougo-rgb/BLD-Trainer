@@ -88,6 +88,8 @@ export interface UserSettings {
   show3DCube: boolean;
   slowestCardCount: number;
   rankingSize: number;
+  /** Unsynced attempts that trigger the export reminder; null means never. */
+  syncReminderThreshold: number | null;
   splitMode: SplitMode;
   executionOrder: "edges-first" | "corners-first";
   targetTimeMs: Record<AttemptMode, number>;

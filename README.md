@@ -58,7 +58,6 @@ Split modes: none, memo / execution, full breakdown (memo, then one press per co
 ## Storage and export
 
 Cards, attempts and solves are in IndexedDB with no history limit; settings and raw imports are in localStorage.
-
 A V1 localStorage database is copied on first launch and left untouched. Export from the Library tab.
 
 ## Shortcuts
@@ -66,6 +65,22 @@ A V1 localStorage database is copied on first launch and left untouched. Export 
 Training: Space reveal, stop, save. D failed. Esc discard. M must practice. C 3D cube.
 Solve timer: Space start, split, save. Enter stop. Backspace undo split. D DNF. Esc discard.
 Global: T theme. 1-7 tabs.
+
+## Installable app (PWA)
+
+`npm run build` writes `dist/sw.js`, which precaches every built file so the app works offline. Test with
+`npm run preview`; the development server registers no service worker. Installing requires HTTPS or localhost.
+An update waits until you press "Reload to update". Data is stored per browser and address; an app added to the
+iOS home screen starts with its own empty storage.
+
+## Backup restore and cloud sync
+
+Library > Restore reads a JSON export, then merges it or replaces the data on this device.
+
+Cloud sync is optional and manual (Settings). Data goes into a hidden application folder in the user's own
+Google Drive, as a new snapshot per export; the last 10 are kept. When both sides changed, you choose to merge
+or overwrite. Merging combines attempts and solves; a value edited on both sides takes the side you pick.
+Device-only settings (theme, 3D cube) are not synced. The reminder appears once you have signed in at least once.
 
 ## Limits
 

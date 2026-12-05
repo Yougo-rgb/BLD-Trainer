@@ -6,6 +6,7 @@ import type { AppStore } from "../hooks/useAppStore.ts";
 import { fromDateInputValue, toDateInputValue } from "../format.ts";
 import { usePwa } from "../pwa.ts";
 import { CountInput } from "./CountInput.tsx";
+import { SyncSection } from "./SyncSection.tsx";
 
 const TARGET_LABELS: [AttemptMode, string][] = [
   ["word", "Word target (seconds)"],
@@ -97,6 +98,7 @@ export function SettingsPanel({ store }: { store: AppStore }) {
       </label>
       <SchemeInput store={store} pieceType="edges" label="Edge letter scheme (Speffz sticker order)" />
       <SchemeInput store={store} pieceType="corners" label="Corner letter scheme (Speffz sticker order)" />
+      <SyncSection store={store} />
       <h2>Install</h2>
       {canInstall && <button onClick={install}>Install app</button>}
       <p className="hint">

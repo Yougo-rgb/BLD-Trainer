@@ -15,9 +15,8 @@ function toCsv(rows: (string | number | boolean)[][]): string {
   return rows.map((row) => row.map(cell).join(",")).join("\n");
 }
 
-// TODO: add "restore from JSON export" with schema validation.
 export class ExportDataUseCase {
-  fullBackup(database: CardDatabase, settings: UserSettings, rawImports: RawImportBackup, now: number): ExportFile {
+  serializeBackup(database: CardDatabase, settings: UserSettings, rawImports: RawImportBackup, now: number): string {
     const payload = {
       format: "bld-trainer-export",
       version: 2,
@@ -26,7 +25,11 @@ export class ExportDataUseCase {
       settings,
       rawImports,
     };
-    return { fileName: "bld-trainer-backup.json", content: JSON.stringify(payload, null, 2) };
+    return JSON.stringify(payload);
+  }
+
+  fullBackup(database: CardDatabase, settings: UserSettings, rawImports: RawImportBackup, now: number): ExportFile {
+    return { fileName: "bld-trainer-backup.json", content: this.serializeBackup(database, settings, rawImports, now) };
   }
 
   attemptsCsv(database: CardDatabase): ExportFile {

@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "verify:cubing": "node scripts/verifyCubingConventions.mjs"
+    "verify:cubing": "node scripts/verifyCubingConventions.mjs",
+    "format": "prettier --write ."
   },
   "dependencies": {
     "cubing": "^0.66.1",

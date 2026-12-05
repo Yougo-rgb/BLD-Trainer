@@ -3,6 +3,8 @@ import { EditCardUseCase } from "../../application/EditCardUseCase.ts";
 import { ImportDataUseCase, type ImportKind, type ImportReport } from "../../application/ImportDataUseCase.ts";
 import { RecordAttemptUseCase } from "../../application/RecordAttemptUseCase.ts";
 import { RecordSolveUseCase } from "../../application/RecordSolveUseCase.ts";
+import type { SyncState } from "../../application/SyncUseCase.ts";
+import type { Snapshot } from "../../domain/sync/snapshot.ts";
 import {
   createEmptyDatabase,
   type AttemptRecord,
@@ -11,7 +13,7 @@ import {
   type UserSettings,
 } from "../../domain/models.ts";
 import { findAlgorithmError } from "../../infrastructure/algorithms.ts";
-import { indexedDbRepository, settingsRepository } from "../../infrastructure/storage.ts";
+import { indexedDbRepository, settingsRepository, syncStateRepository } from "../../infrastructure/storage.ts";
 
 const importData = new ImportDataUseCase(findAlgorithmError);
 const recordAttempt = new RecordAttemptUseCase();
@@ -24,8 +26,9 @@ export function useAppStore() {
   const [settings, setSettings] = useState(settingsRepository.loadSettings);
   const [backup, setBackup] = useState(settingsRepository.loadBackup);
   const [storageError, setStorageError] = useState("");
-  const latest = useRef({ database, backup });
-  latest.current = { database, backup };
+  const [syncState, setSyncState] = useState<SyncState>();
+  const latest = useRef({ database, backup, settings });
+  latest.current = { database, backup, settings };
   const importChain = useRef<Promise<unknown>>(Promise.resolve());
 
   const persist = useCallback((save: () => void) => {
@@ -38,8 +41,9 @@ export function useAppStore() {
 
   // Nothing is saved until loading succeeds, so a failed read can never overwrite stored data.
   useEffect(() => {
-    indexedDbRepository.loadDatabase().then(
-      (stored) => {
+    Promise.all([indexedDbRepository.loadDatabase(), syncStateRepository.load<SyncState>()]).then(
+      ([stored, storedSync]) => {
+        setSyncState(storedSync);
         setDatabase(stored);
         setIsLoaded(true);
       },
@@ -90,7 +94,7 @@ export function useAppStore() {
   const importFile = useCallback((kind: ImportKind, content: string): Promise<ImportReport> => {
     const run = importChain.current.then(async () => {
       const result = await importData.execute(kind, content, latest.current);
-      latest.current = { database: result.database, backup: result.backup };
+      latest.current = { ...latest.current, database: result.database, backup: result.backup };
       setDatabase(result.database);
       setBackup(result.backup);
       return result.report;
@@ -99,10 +103,45 @@ export function useAppStore() {
     return run;
   }, []);
 
-  const resetData = useCallback(() => {
+  const takeSnapshot = useCallback(
+    (): Snapshot => ({
+      database: latest.current.database,
+      settings: latest.current.settings,
+      rawImports: latest.current.backup,
+    }),
+    [],
+  );
+
+  const saveSyncState = useCallback(async (state: SyncState | undefined) => {
+    await syncStateRepository.save(state);
+    setSyncState(state);
+  }, []);
+
+  /** Persists the data before returning: a sync base must never be newer than the stored data. */
+  const applySnapshot = useCallback(async (snapshot: Snapshot) => {
+    await indexedDbRepository.saveDatabase(snapshot.database);
+    latest.current = { database: snapshot.database, settings: snapshot.settings, backup: snapshot.rawImports };
+    setDatabase(snapshot.database);
+    setSettings(snapshot.settings);
+    setBackup(snapshot.rawImports);
+  }, []);
+
+  /**
+   * After data is replaced wholesale the old sync base no longer describes it; keeping it would make
+   * the next merge treat everything missing locally as deleted on purpose.
+   */
+  const forgetSyncBase = useCallback(async () => {
+    const stored = await syncStateRepository.load<SyncState>();
+    if (!stored) return;
+    const { base: _base, ...rest } = stored;
+    await saveSyncState(rest);
+  }, [saveSyncState]);
+
+  const resetData = useCallback(async () => {
+    await forgetSyncBase();
     setDatabase(createEmptyDatabase());
     setBackup({ wordsRaw: "", commutatorsRaw: "", parityRaw: "" });
-  }, []);
+  }, [forgetSyncBase]);
 
   return {
     database,
@@ -117,6 +156,11 @@ export function useAppStore() {
     deleteSolve,
     importFile,
     resetData,
+    syncState,
+    saveSyncState,
+    forgetSyncBase,
+    takeSnapshot,
+    applySnapshot,
   };
 }
 

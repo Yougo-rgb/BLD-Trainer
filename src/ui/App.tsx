@@ -9,6 +9,7 @@ import { FilterPanel } from "./components/FilterPanel.tsx";
 import { LibraryPanel } from "./components/LibraryPanel.tsx";
 import { ScramblePanel } from "./components/ScramblePanel.tsx";
 import { SettingsPanel } from "./components/SettingsPanel.tsx";
+import { SyncReminder } from "./components/SyncReminder.tsx";
 import { StatsPanel } from "./components/StatsPanel.tsx";
 import { TrainingPanel } from "./components/TrainingPanel.tsx";
 import { useAppStore } from "./hooks/useAppStore.ts";
@@ -118,12 +119,15 @@ export function App() {
           {settings.theme === "light" ? "Dark" : "Light"} mode
         </button>
       </header>
-      {store.storageError && <div className="warning banner">{store.storageError}</div>}
-      {hasUpdate && !isTiming && (
-        <div className="banner">
-          A new version is ready. <button onClick={applyUpdate}>Reload to update</button>
-        </div>
-      )}
+      <div className="banners">
+        {store.storageError && <div className="warning banner">{store.storageError}</div>}
+        {hasUpdate && !isTiming && (
+          <div className="banner">
+            A new version is ready. <button onClick={applyUpdate}>Reload to update</button>
+          </div>
+        )}
+        {!isTiming && <SyncReminder store={store} onOpen={() => setTab("settings")} />}
+      </div>
       <aside inert={isTiming}>{filterPanel}</aside>
       <main>
         {tab === "train" && (

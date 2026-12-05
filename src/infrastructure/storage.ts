@@ -31,6 +31,7 @@ export function createDefaultSettings(now: number): UserSettings {
     slowestCardCount: DEFAULT_SLOWEST_CARD_COUNT,
     splitMode: "none",
     rankingSize: 10,
+    syncReminderThreshold: 50,
     executionOrder: "edges-first",
     targetTimeMs: { word: 2000, commutator: 4000, parity: 6000 },
     letterScheme: SPEFFZ_SCHEME,
@@ -83,6 +84,31 @@ function openConnection(): Promise<IDBDatabase> {
   return connection;
 }
 
+const SYNC_STATE_KEY = "sync";
+
+async function readValue<T>(key: string): Promise<T | undefined> {
+  const db = await openConnection();
+  return requestResult<T | undefined>(db.transaction(STORE_NAME).objectStore(STORE_NAME).get(key));
+}
+
+async function writeValue(key: string, value: unknown): Promise<void> {
+  const db = await openConnection();
+  const transaction = db.transaction(STORE_NAME, "readwrite");
+  const store = transaction.objectStore(STORE_NAME);
+  if (value === undefined) store.delete(key);
+  else store.put(value, key);
+  await new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+export const syncStateRepository = {
+  load: <T>() => readValue<T>(SYNC_STATE_KEY),
+  save: (state: unknown) => writeValue(SYNC_STATE_KEY, state),
+};
+
 // TODO: store attempts in their own object store so that a save no longer rewrites the whole history.
 // TODO: synchronise open tabs (BroadcastChannel); today the last tab to save wins.
 export const indexedDbRepository: DatabaseRepository = {
@@ -102,14 +128,5 @@ export const indexedDbRepository: DatabaseRepository = {
     return migrated;
   },
 
-  async saveDatabase(database) {
-    const db = await openConnection();
-    const transaction = db.transaction(STORE_NAME, "readwrite");
-    transaction.objectStore(STORE_NAME).put(database, DATABASE_KEY);
-    await new Promise<void>((resolve, reject) => {
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  },
+  saveDatabase: (database) => writeValue(DATABASE_KEY, database),
 };

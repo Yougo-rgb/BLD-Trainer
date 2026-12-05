@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { ExportDataUseCase, type ExportFile } from "../../application/ExportDataUseCase.ts";
+import type { ExportFile } from "../../application/ExportDataUseCase.ts";
+import { exportData } from "../cloud.ts";
+import { RestoreSection } from "./RestoreSection.tsx";
 import { downloadTextFile } from "../download.ts";
 import type { ImportKind, ImportReport } from "../../application/ImportDataUseCase.ts";
 import type { RawImportBackup } from "../../domain/models.ts";
@@ -13,8 +15,6 @@ const IMPORTS: { kind: ImportKind; label: string; columns: string; backup: keyof
   { kind: "commutators", label: "Commutators File", columns: "pair, commutator, category, buffer", backup: "commutatorsRaw" },
   { kind: "parity", label: "Parity File", columns: "name, algorithm", backup: "parityRaw" },
 ];
-
-const exportData = new ExportDataUseCase();
 
 export function LibraryPanel({ store }: { store: AppStore }) {
   const [reports, setReports] = useState<ImportReport[]>([]);
@@ -89,6 +89,7 @@ export function LibraryPanel({ store }: { store: AppStore }) {
         <button onClick={() => save(exportData.attemptsCsv(store.database))}>Attempts (CSV)</button>
         <button onClick={() => save(exportData.solvesCsv(store.database))}>Solves (CSV)</button>
       </fieldset>
+      <RestoreSection store={store} />
       <button onClick={() => window.confirm("Delete all cards, attempt history and solves?") && store.resetData()}>
         Reset all data
       </button>
