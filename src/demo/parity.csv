@@ -1,0 +1,4 @@
+name,algorithm
+A (UBL),R' U2' R' F' R2 U' R' F' U' F R U R' F U2' R
+B (UBR),R U R' F' R U R' U' R' F R2 U' R' U'
+D (UFL),U L' U' L F L' U' L U L F' L2 U L

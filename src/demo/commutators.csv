@@ -1,0 +1,38 @@
+pair,commutator,category,buffer
+AB,"[R2 U' : [S , R2']]",edges,UF
+AD,"[L2' U : [S' , L2]]",edges,UF
+AE,"[U' M U' : [M' , U2]]",edges,UF
+AF,"[U' : [R' E R , U2]]",edges,UF
+AG,"[U : [L' E' L , U2']]",edges,UF
+AH,"[U' : [R E' R' , U2]]",edges,UF
+AJ,"[R' U' : [S , R2']]",edges,UF
+AK,"[R' F' : [R U R' , E]]",edges,UF
+AL,"[L U : [S' , L2']]",edges,UF
+AM,"[U M U : [M' , U2']]",edges,UF
+AN,"[U : [L' E L , U2']]",edges,UF
+AO,"[U' : [R E R' , U2]]",edges,UF
+AP,"[U : [L E' L' , U2']]",edges,UF
+AR,"[L' U' : [L2 , S']]",edges,UF
+AS,"[U' R' B R : [S , R2']]",edges,UF
+AT,"[R U : [R2' , S]]",edges,UF
+AU,"[U2 , M']",edges,UF
+AV,"[U' : [S , R2']]",edges,UF
+AW,"[M , U2]",edges,UF
+AX,"[U : [S' , L2']]",edges,UF
+BA,"[R2 U' : [R2' , S]]",edges,UF
+AF,"[F: [U2, R' D' R]]",corners,UFR
+AG,"[R' D R, U2]",corners,UFR
+AH,"[U': [R D' R', U2]]",corners,UFR
+AI,"[Lw': [U2, R' D2 R]]",corners,UFR
+AK,"[D U': [R D R', U2]]",corners,UFR
+AL,"[U' D': [R D' R', U2]]",corners,UFR
+AN,"[R D R': [R' D2 R, U2]]",corners,UFR
+AO,"[U': [R D R', U2]]",corners,UFR
+AP,"[R' D' R, U2]",corners,UFR
+AQ,"[R' D': [U2, R' D R]]",corners,UFR
+AS,"[R' D2 R, U2]",corners,UFR
+AT,"[U' D: [R D' R', U2]]",corners,UFR
+AU,"[R F' R' U': [R D R', U2]]",corners,UFR
+AV,"[D R D' R': [R' D R, U2]]",corners,UFR
+AW,"[R D' R': [R' D R, U2]]",corners,UFR
+AX,"[D' R D' R': [R' D R, U2]]",corners,UFR
