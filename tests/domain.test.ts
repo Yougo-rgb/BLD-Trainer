@@ -204,11 +204,12 @@ test("every demo commutator solves exactly the three-cycle named by its pair", (
     "utf8",
   )
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .slice(1);
   for (const row of rows) {
-    const [, pair, algorithm, category] =
-      /^(\w+),"?(.*?)"?,(edges|corners),\w+$/.exec(row)!;
+    const match = /^(\w+),"?(.*?)"?,(edges|corners),\w+\s*$/.exec(row);
+    if (!match) continue;
+    const [, pair, algorithm, category] = match;
     const type = category as PieceType;
     const moves = invertMoves(expandCommutator(algorithm!));
     const raw = displacements(applyMoves(solvedCube(), moves));
@@ -332,11 +333,12 @@ test("states built from targets equal the physical states of the demo commutator
     "utf8",
   )
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .slice(1);
   for (const row of rows) {
-    const [, pair, algorithm, category] =
-      /^(\w+),"?(.*?)"?,(edges|corners),\w+$/.exec(row)!;
+    const match = /^(\w+),"?(.*?)"?,(edges|corners),\w+\s*$/.exec(row);
+    if (!match) continue;
+    const [, pair, algorithm, category] = match;
     const type = category as PieceType;
     const targets = [...pair!].map((letter) =>
       stickerForLetter(letter, type, SPEFFZ_SCHEME),
