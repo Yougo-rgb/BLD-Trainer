@@ -8,7 +8,15 @@ const CATEGORIES: CardCategory[] = ["edges", "corners", "parity"];
 const ATTEMPTS_PER_PAGE = 20;
 const SOLVES_SHOWN = 200;
 
-function CardEditor({ store, card, onClose }: { store: AppStore; card: TrainingCard; onClose: () => void }) {
+function CardEditor({
+  store,
+  card,
+  onClose,
+}: {
+  store: AppStore;
+  card: TrainingCard;
+  onClose: () => void;
+}) {
   const [draft, setDraft] = useState({
     word: card.word ?? "",
     commutator: card.commutator ?? "",
@@ -25,7 +33,9 @@ function CardEditor({ store, card, onClose }: { store: AppStore; card: TrainingC
     setStatus("Saved");
   };
 
-  const attempts = card.attempts.map((attempt, index) => ({ attempt, index })).reverse();
+  const attempts = card.attempts
+    .map((attempt, index) => ({ attempt, index }))
+    .reverse();
 
   return (
     <fieldset className="editor">
@@ -35,17 +45,27 @@ function CardEditor({ store, card, onClose }: { store: AppStore; card: TrainingC
       {!isParity && (
         <label>
           Word
-          <input value={draft.word} onChange={(e) => setDraft({ ...draft, word: e.target.value })} />
+          <input
+            value={draft.word}
+            onChange={(e) => setDraft({ ...draft, word: e.target.value })}
+          />
         </label>
       )}
       <label>
         {isParity ? "Algorithm" : "Commutator"}
-        <input className="mono" value={draft.commutator} onChange={(e) => setDraft({ ...draft, commutator: e.target.value })} />
+        <input
+          className="mono"
+          value={draft.commutator}
+          onChange={(e) => setDraft({ ...draft, commutator: e.target.value })}
+        />
       </label>
       {!isParity && (
         <label>
           Buffer
-          <input value={draft.buffer} onChange={(e) => setDraft({ ...draft, buffer: e.target.value })} />
+          <input
+            value={draft.buffer}
+            onChange={(e) => setDraft({ ...draft, buffer: e.target.value })}
+          />
         </label>
       )}
       <div className="row">
@@ -69,16 +89,29 @@ function CardEditor({ store, card, onClose }: { store: AppStore; card: TrainingC
         {attempts.slice(0, visibleCount).map(({ attempt, index }) => (
           <li key={index}>
             <span>
-              {new Date(attempt.timestamp).toLocaleString("en-GB")} | {attempt.mode} | {attempt.source ?? "drill"} |{" "}
+              {new Date(attempt.timestamp).toLocaleString("en-GB")} |{" "}
+              {attempt.mode} | {attempt.source ?? "drill"} |{" "}
               {formatSeconds(attempt.durationMs)}
               {attempt.isSuccess ? "" : " DNF"}
             </span>
-            <button onClick={() => store.updateDatabase((db) => editCard.removeAttempt(db, card.id, index))}>Remove</button>
+            <button
+              onClick={() =>
+                store.updateDatabase((db) =>
+                  editCard.removeAttempt(db, card.id, index),
+                )
+              }
+            >
+              Remove
+            </button>
           </li>
         ))}
       </ul>
       {attempts.length > visibleCount && (
-        <button onClick={() => setVisibleCount(visibleCount + ATTEMPTS_PER_PAGE)}>Show more</button>
+        <button
+          onClick={() => setVisibleCount(visibleCount + ATTEMPTS_PER_PAGE)}
+        >
+          Show more
+        </button>
       )}
     </fieldset>
   );
@@ -95,18 +128,38 @@ function CardTable({ store }: { store: AppStore }) {
 
   const cards = Object.values(database.cards)
     .filter((c) => category === "all" || c.category === category)
-    .filter((c) => !query || [c.pair, c.word ?? "", c.commutator ?? ""].some((v) => v.toLowerCase().includes(query)))
-    .sort((a, b) => a.category.localeCompare(b.category) || a.pair.localeCompare(b.pair));
+    .filter(
+      (c) =>
+        !query ||
+        [c.pair, c.word ?? "", c.commutator ?? ""].some((v) =>
+          v.toLowerCase().includes(query),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        a.category.localeCompare(b.category) || a.pair.localeCompare(b.pair),
+    );
   const selected = database.cards[selectedId];
 
-  const marker = (card: TrainingCard, target: "word" | "algorithm", label: string) => {
-    const isMarked = target === "word" ? database.mustPracticeWords[card.pair] === true : card.isMustPractice === true;
+  const marker = (
+    card: TrainingCard,
+    target: "word" | "algorithm",
+    label: string,
+  ) => {
+    const isMarked =
+      target === "word"
+        ? database.mustPracticeWords[card.pair] === true
+        : card.isMustPractice === true;
     return (
       <button
         className={isMarked ? "active" : ""}
         aria-pressed={isMarked}
         title="Must practice (easy to forget)"
-        onClick={() => store.updateDatabase((db) => editCard.toggleMustPractice(db, card.id, target))}
+        onClick={() =>
+          store.updateDatabase((db) =>
+            editCard.toggleMustPractice(db, card.id, target),
+          )
+        }
       >
         {label}
       </button>
@@ -116,8 +169,16 @@ function CardTable({ store }: { store: AppStore }) {
   return (
     <>
       <div className="row">
-        <input placeholder="Search pair, word, algorithm" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as CardCategory | "all")}>
+        <input
+          placeholder="Search pair, word, algorithm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          aria-label="Category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value as CardCategory | "all")}
+        >
           <option value="all">All categories</option>
           {CATEGORIES.map((c) => (
             <option key={c}>{c}</option>
@@ -125,8 +186,16 @@ function CardTable({ store }: { store: AppStore }) {
         </select>
       </div>
       <div className="row">
-        <input placeholder="New pair or parity name" value={newPair} onChange={(e) => setNewPair(e.target.value)} />
-        <select aria-label="New card category" value={newCategory} onChange={(e) => setNewCategory(e.target.value as CardCategory)}>
+        <input
+          placeholder="New pair or parity name"
+          value={newPair}
+          onChange={(e) => setNewPair(e.target.value)}
+        />
+        <select
+          aria-label="New card category"
+          value={newCategory}
+          onChange={(e) => setNewCategory(e.target.value as CardCategory)}
+        >
           {CATEGORIES.map((c) => (
             <option key={c}>{c}</option>
           ))}
@@ -134,8 +203,13 @@ function CardTable({ store }: { store: AppStore }) {
         <button
           disabled={!newPair.trim()}
           onClick={() => {
-            store.updateDatabase((db) => editCard.create(db, newCategory, newPair));
-            const pair = newCategory === "parity" ? newPair.trim() : newPair.trim().toUpperCase();
+            store.updateDatabase((db) =>
+              editCard.create(db, newCategory, newPair),
+            );
+            const pair =
+              newCategory === "parity"
+                ? newPair.trim()
+                : newPair.trim().toUpperCase();
             setSelectedId(`3x3x3:${newCategory}:${pair}`);
             setNewPair("");
           }}
@@ -143,9 +217,17 @@ function CardTable({ store }: { store: AppStore }) {
           Add card
         </button>
       </div>
-      {selected && <CardEditor key={selected.id} store={store} card={selected} onClose={() => setSelectedId("")} />}
+      {selected && (
+        <CardEditor
+          key={selected.id}
+          store={store}
+          card={selected}
+          onClose={() => setSelectedId("")}
+        />
+      )}
       <p className="hint">
-        {cards.length} cards. W marks the word, A marks the algorithm as "must practice".
+        {cards.length} cards. W marks the word, A marks the algorithm as "must
+        practice".
       </p>
       {/* TODO: virtualise this table for 4BLD/5BLD sized decks. */}
       <div className="table-wrap">
@@ -168,9 +250,15 @@ function CardTable({ store }: { store: AppStore }) {
                 <td>{card.category}</td>
                 <td>{card.word}</td>
                 <td className="mono">{card.commutator}</td>
-                <td className="mono">{recentAverageMs(card.attempts) ? formatSeconds(recentAverageMs(card.attempts)) : ""}</td>
+                <td className="mono">
+                  {recentAverageMs(card.attempts)
+                    ? formatSeconds(recentAverageMs(card.attempts))
+                    : ""}
+                </td>
                 <td className="nowrap">
-                  {card.category !== "parity" && card.word && marker(card, "word", "W")}
+                  {card.category !== "parity" &&
+                    card.word &&
+                    marker(card, "word", "W")}
                   {card.commutator && marker(card, "algorithm", "A")}
                 </td>
                 <td>
@@ -190,7 +278,8 @@ function SolveTable({ store }: { store: AppStore }) {
   return (
     <>
       <p className="hint">
-        {solves.length} solves; the latest {SOLVES_SHOWN} are listed. Deleting a solve also removes its commutator splits.
+        {solves.length} solves; the latest {SOLVES_SHOWN} are listed. Deleting a
+        solve also removes its commutator splits.
       </p>
       <div className="table-wrap">
         <table>
@@ -217,11 +306,26 @@ function SolveTable({ store }: { store: AppStore }) {
                   {formatSeconds(solve.totalMs)}
                   {solve.isSuccess ? "" : " DNF"}
                 </td>
-                <td className="mono">{solve.memoMs === undefined ? "" : formatSeconds(solve.memoMs)}</td>
-                <td className="mono">{solve.executionMs === undefined ? "" : formatSeconds(solve.executionMs)}</td>
+                <td className="mono">
+                  {solve.memoMs === undefined
+                    ? ""
+                    : formatSeconds(solve.memoMs)}
+                </td>
+                <td className="mono">
+                  {solve.executionMs === undefined
+                    ? ""
+                    : formatSeconds(solve.executionMs)}
+                </td>
                 <td className="mono">{solve.scramble}</td>
                 <td>
-                  <button onClick={() => window.confirm("Delete this solve?") && store.deleteSolve(solve.id)}>Delete</button>
+                  <button
+                    onClick={() =>
+                      window.confirm("Delete this solve?") &&
+                      store.deleteSolve(solve.id)
+                    }
+                  >
+                    Delete
+                  </button>
                 </td>
               </tr>
             ))}
@@ -237,14 +341,24 @@ export function DataPanel({ store }: { store: AppStore }) {
   return (
     <section className="form scrollable">
       <div className="segmented">
-        <button className={view === "cards" ? "active" : ""} onClick={() => setView("cards")}>
+        <button
+          className={view === "cards" ? "active" : ""}
+          onClick={() => setView("cards")}
+        >
           Cards
         </button>
-        <button className={view === "solves" ? "active" : ""} onClick={() => setView("solves")}>
+        <button
+          className={view === "solves" ? "active" : ""}
+          onClick={() => setView("solves")}
+        >
           Solves
         </button>
       </div>
-      {view === "cards" ? <CardTable store={store} /> : <SolveTable store={store} />}
+      {view === "cards" ? (
+        <CardTable store={store} />
+      ) : (
+        <SolveTable store={store} />
+      )}
     </section>
   );
 }

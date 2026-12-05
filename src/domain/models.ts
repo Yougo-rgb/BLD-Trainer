@@ -1,5 +1,6 @@
 export type PuzzleType = "3x3x3" | "4x4x4" | "5x5x5";
-export type CardCategory = "edges" | "corners" | "parity" | "floating-edges" | "4bld-wings";
+export type CardCategory =
+  "edges" | "corners" | "parity" | "floating-edges" | "4bld-wings";
 export type AttemptMode = "word" | "commutator" | "parity";
 export type TrainingMode = AttemptMode | "mixed";
 export type Theme = "light" | "dark";
@@ -120,13 +121,23 @@ export const INITIAL_SCHEDULING: CardScheduling = {
 };
 
 export function createEmptyDatabase(): CardDatabase {
-  return { schemaVersion: 1, cards: {}, wordsByPair: {}, mustPracticeWords: {}, solves: [] };
+  return {
+    schemaVersion: 1,
+    cards: {},
+    wordsByPair: {},
+    mustPracticeWords: {},
+    solves: [],
+  };
 }
 
 export function isDrillAttempt(attempt: AttemptRecord): boolean {
   return attempt.source !== "solve";
 }
 
-export function buildCardId(puzzle: PuzzleType, category: CardCategory, pair: string): string {
+export function buildCardId(
+  puzzle: PuzzleType,
+  category: CardCategory,
+  pair: string,
+): string {
   return `${puzzle}:${category}:${pair}`;
 }

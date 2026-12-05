@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { isValidLetterString, type PieceType } from "../../domain/letterScheme.ts";
+import {
+  isValidLetterString,
+  type PieceType,
+} from "../../domain/letterScheme.ts";
 import type { AttemptMode } from "../../domain/models.ts";
 import { CUBE_ORIENTATIONS } from "../../domain/orientation.ts";
 import type { AppStore } from "../hooks/useAppStore.ts";
@@ -14,7 +17,15 @@ const TARGET_LABELS: [AttemptMode, string][] = [
   ["parity", "Parity target (seconds)"],
 ];
 
-function SchemeInput({ store, pieceType, label }: { store: AppStore; pieceType: PieceType; label: string }) {
+function SchemeInput({
+  store,
+  pieceType,
+  label,
+}: {
+  store: AppStore;
+  pieceType: PieceType;
+  label: string;
+}) {
   const [draft, setDraft] = useState(store.settings.letterScheme[pieceType]);
   return (
     <label>
@@ -27,11 +38,20 @@ function SchemeInput({ store, pieceType, label }: { store: AppStore; pieceType: 
           const value = event.target.value.toUpperCase();
           setDraft(value);
           if (isValidLetterString(value)) {
-            store.updateSettings({ letterScheme: { ...store.settings.letterScheme, [pieceType]: value } });
+            store.updateSettings({
+              letterScheme: {
+                ...store.settings.letterScheme,
+                [pieceType]: value,
+              },
+            });
           }
         }}
       />
-      {!isValidLetterString(draft) && <span className="warning">Needs 24 different characters; not saved.</span>}
+      {!isValidLetterString(draft) && (
+        <span className="warning">
+          Needs 24 different characters; not saved.
+        </span>
+      )}
     </label>
   );
 }
@@ -59,7 +79,11 @@ export function SettingsPanel({ store }: { store: AppStore }) {
           type="number"
           min={1}
           value={settings.dailyTimeBudgetMinutes}
-          onChange={(e) => updateSettings({ dailyTimeBudgetMinutes: Math.max(1, Number(e.target.value)) })}
+          onChange={(e) =>
+            updateSettings({
+              dailyTimeBudgetMinutes: Math.max(1, Number(e.target.value)),
+            })
+          }
         />
       </label>
       <CountInput
@@ -77,7 +101,10 @@ export function SettingsPanel({ store }: { store: AppStore }) {
             value={settings.targetTimeMs[mode] / 1000}
             onChange={(e) =>
               updateSettings({
-                targetTimeMs: { ...settings.targetTimeMs, [mode]: Math.max(500, Number(e.target.value) * 1000) },
+                targetTimeMs: {
+                  ...settings.targetTimeMs,
+                  [mode]: Math.max(500, Number(e.target.value) * 1000),
+                },
               })
             }
           />
@@ -87,7 +114,9 @@ export function SettingsPanel({ store }: { store: AppStore }) {
         Cube orientation (rotation from White top, Green front)
         <select
           value={settings.cubeOrientationRotation}
-          onChange={(e) => updateSettings({ cubeOrientationRotation: e.target.value })}
+          onChange={(e) =>
+            updateSettings({ cubeOrientationRotation: e.target.value })
+          }
         >
           {CUBE_ORIENTATIONS.map((rotation) => (
             <option key={rotation} value={rotation}>
@@ -96,13 +125,22 @@ export function SettingsPanel({ store }: { store: AppStore }) {
           ))}
         </select>
       </label>
-      <SchemeInput store={store} pieceType="edges" label="Edge letter scheme (Speffz sticker order)" />
-      <SchemeInput store={store} pieceType="corners" label="Corner letter scheme (Speffz sticker order)" />
+      <SchemeInput
+        store={store}
+        pieceType="edges"
+        label="Edge letter scheme (Speffz sticker order)"
+      />
+      <SchemeInput
+        store={store}
+        pieceType="corners"
+        label="Corner letter scheme (Speffz sticker order)"
+      />
       <SyncSection store={store} />
       <h2>Install</h2>
       {canInstall && <button onClick={install}>Install app</button>}
       <p className="hint">
-        Install from this button or the browser menu. On iPhone and iPad, use Share, then Add to Home Screen.
+        Install from this button or the browser menu. On iPhone and iPad, use
+        Share, then Add to Home Screen.
       </p>
     </section>
   );

@@ -8,7 +8,12 @@ export function startOfLocalDay(timestamp: number): number {
 }
 
 /** Counts today and the target day; rounding absorbs 23h and 25h daylight-saving days. */
-export function remainingDaysUntilDeadline(now: number, targetDate: number): number {
-  const dayDifference = Math.round((startOfLocalDay(targetDate) - startOfLocalDay(now)) / MILLISECONDS_PER_DAY);
+export function remainingDaysUntilDeadline(
+  now: number,
+  targetDate: number,
+): number {
+  const dayDifference = Math.round(
+    (startOfLocalDay(targetDate) - startOfLocalDay(now)) / MILLISECONDS_PER_DAY,
+  );
   return Math.max(1, dayDifference + 1);
 }

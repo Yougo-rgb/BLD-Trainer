@@ -1,4 +1,9 @@
-import type { AttemptRecord, CardDatabase, RawImportBackup, UserSettings } from "../models.ts";
+import type {
+  AttemptRecord,
+  CardDatabase,
+  RawImportBackup,
+  UserSettings,
+} from "../models.ts";
 
 export interface Snapshot {
   database: CardDatabase;
@@ -10,7 +15,14 @@ export interface Snapshot {
 export const DEVICE_ONLY_SETTINGS = ["theme", "show3DCube"] as const;
 
 export function attemptKey(attempt: AttemptRecord): string {
-  const { timestamp, mode, durationMs, isSuccess, source = "drill", solveId = "" } = attempt;
+  const {
+    timestamp,
+    mode,
+    durationMs,
+    isSuccess,
+    source = "drill",
+    solveId = "",
+  } = attempt;
   return [timestamp, mode, durationMs, isSuccess, source, solveId].join("|");
 }
 
@@ -18,7 +30,11 @@ export function attemptKey(attempt: AttemptRecord): string {
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) =>
     entry !== null && typeof entry === "object" && !Array.isArray(entry)
-      ? Object.fromEntries(Object.entries(entry).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      ? Object.fromEntries(
+          Object.entries(entry).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
       : entry,
   );
 }
@@ -29,12 +45,25 @@ function comparable({ database, settings, rawImports }: Snapshot): string {
   const cards = Object.fromEntries(
     Object.entries(database.cards).map(([id, card]) => [
       id,
-      { ...card, isMustPractice: card.isMustPractice === true, attempts: card.attempts.map(attemptKey).sort() },
+      {
+        ...card,
+        isMustPractice: card.isMustPractice === true,
+        attempts: card.attempts.map(attemptKey).sort(),
+      },
     ]),
   );
-  const mustPracticeWords = Object.keys(database.mustPracticeWords).filter((p) => database.mustPracticeWords[p]).sort();
+  const mustPracticeWords = Object.keys(database.mustPracticeWords)
+    .filter((p) => database.mustPracticeWords[p])
+    .sort();
   const solves = database.solves.map((solve) => solve.id).sort();
-  return canonicalJson({ cards, words: database.wordsByPair, mustPracticeWords, solves, synced, rawImports });
+  return canonicalJson({
+    cards,
+    words: database.wordsByPair,
+    mustPracticeWords,
+    solves,
+    synced,
+    rawImports,
+  });
 }
 
 export function areSnapshotsEqual(a: Snapshot, b: Snapshot): boolean {
@@ -42,7 +71,9 @@ export function areSnapshotsEqual(a: Snapshot, b: Snapshot): boolean {
 }
 
 export function isSnapshotEmpty({ database }: Snapshot): boolean {
-  return Object.keys(database.cards).length === 0 && database.solves.length === 0;
+  return (
+    Object.keys(database.cards).length === 0 && database.solves.length === 0
+  );
 }
 
 function recordKeys({ database }: Snapshot): Set<string> {
@@ -62,10 +93,15 @@ export function countRemovedRecords(before: Snapshot, after: Snapshot): number {
 }
 
 /** Drill attempts and solves not contained in the last synchronised snapshot. */
-export function countUnsyncedActivity(local: CardDatabase, base: CardDatabase | undefined): number {
+export function countUnsyncedActivity(
+  local: CardDatabase,
+  base: CardDatabase | undefined,
+): number {
   const activity = (database: CardDatabase) => [
     ...Object.values(database.cards).flatMap((card) =>
-      card.attempts.filter((a) => a.source !== "solve").map((a) => `${card.id}:${attemptKey(a)}`),
+      card.attempts
+        .filter((a) => a.source !== "solve")
+        .map((a) => `${card.id}:${attemptKey(a)}`),
     ),
     ...database.solves.map((solve) => solve.id),
   ];

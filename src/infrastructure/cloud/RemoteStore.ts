@@ -11,7 +11,11 @@ export interface RemoteSnapshotInfo {
 export interface RemoteStore {
   list(): Promise<RemoteSnapshotInfo[]>;
   download(fileId: string): Promise<string>;
-  upload(snapshotId: string, parentIds: string[], content: string): Promise<void>;
+  upload(
+    snapshotId: string,
+    parentIds: string[],
+    content: string,
+  ): Promise<void>;
   remove(fileId: string): Promise<void>;
 }
 

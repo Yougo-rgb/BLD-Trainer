@@ -3,7 +3,10 @@ import { puzzles } from "cubing/puzzles";
 import type { PuzzleType } from "../domain/models.ts";
 
 /** Returns undefined when valid. Parsing checks syntax; applying to the puzzle rejects unknown moves. */
-export async function findAlgorithmError(algorithm: string, puzzle: PuzzleType): Promise<string | undefined> {
+export async function findAlgorithmError(
+  algorithm: string,
+  puzzle: PuzzleType,
+): Promise<string | undefined> {
   try {
     const parsed = Alg.fromString(algorithm);
     const kpuzzle = await puzzles[puzzle]!.kpuzzle();

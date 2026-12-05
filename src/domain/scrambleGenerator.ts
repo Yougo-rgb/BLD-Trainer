@@ -34,10 +34,11 @@ export interface SingleCycleScramble {
 type Random = () => number;
 
 const BUFFER_POSITION = 0;
-const PIECE_SPECS: Record<PieceType, { count: number; orientations: number }> = {
-  edges: { count: 12, orientations: 2 },
-  corners: { count: 8, orientations: 3 },
-};
+const PIECE_SPECS: Record<PieceType, { count: number; orientations: number }> =
+  {
+    edges: { count: 12, orientations: 2 },
+    corners: { count: 8, orientations: 3 },
+  };
 
 function randomInteger(limit: number, random: Random): number {
   return Math.floor(random() * limit);
@@ -54,7 +55,10 @@ function shuffle<T>(items: readonly T[], random: Random): T[] {
 
 export function solvedPieceState(pieceType: PieceType): PieceState {
   const { count } = PIECE_SPECS[pieceType];
-  return { pieces: Array.from({ length: count }, (_, i) => i), orientation: Array<number>(count).fill(0) };
+  return {
+    pieces: Array.from({ length: count }, (_, i) => i),
+    orientation: Array<number>(count).fill(0),
+  };
 }
 
 /**
@@ -79,29 +83,43 @@ function generateTargets(
 
   for (const pair of pairs) {
     for (const sticker of pair.stickers) {
-      if (sticker.position === BUFFER_POSITION) throw new Error(`Pair ${pair.label} targets the buffer piece`);
+      if (sticker.position === BUFFER_POSITION)
+        throw new Error(`Pair ${pair.label} targets the buffer piece`);
       if (usedPositions.has(sticker.position)) {
-        throw new Error(`Pair ${pair.label} reuses a piece already used by the selected ${pieceType} pairs`);
+        throw new Error(
+          `Pair ${pair.label} reuses a piece already used by the selected ${pieceType} pairs`,
+        );
       }
       usedPositions.add(sticker.position);
     }
   }
-  if (requiredStickers.length > length) throw new Error(`Too many ${pieceType} pairs for one cycle`);
+  if (requiredStickers.length > length)
+    throw new Error(`Too many ${pieceType} pairs for one cycle`);
 
   const freePositions = shuffle(
-    Array.from({ length: count - 1 }, (_, i) => i + 1).filter((position) => !usedPositions.has(position)),
+    Array.from({ length: count - 1 }, (_, i) => i + 1).filter(
+      (position) => !usedPositions.has(position),
+    ),
     random,
   ).slice(0, length - requiredStickers.length);
-  const fillers = freePositions.map((position) => ({ position, orientation: randomInteger(orientations, random) }));
+  const fillers = freePositions.map((position) => ({
+    position,
+    orientation: randomInteger(orientations, random),
+  }));
 
   // Pairs are shuffled as indivisible blocks among the memo-pair slots so each stays on an odd/even boundary.
   const pairSlotCount = Math.floor(length / 2);
   const slots = shuffle(
-    Array.from({ length: pairSlotCount }, (_, i) => (i < pairs.length ? pairs[i] : undefined)),
+    Array.from({ length: pairSlotCount }, (_, i) =>
+      i < pairs.length ? pairs[i] : undefined,
+    ),
     random,
   );
   let fillerIndex = 0;
-  const targets = slots.flatMap((pair) => pair?.stickers ?? [fillers[fillerIndex++]!, fillers[fillerIndex++]!]);
+  const targets = slots.flatMap(
+    (pair) =>
+      pair?.stickers ?? [fillers[fillerIndex++]!, fillers[fillerIndex++]!],
+  );
   if (length % 2 === 1) targets.push(fillers[fillerIndex]!);
   return targets;
 }
@@ -111,15 +129,22 @@ function generateTargets(
  * The piece at cycle position i belongs at position i + 1, and its twist is the difference between the
  * two sticker indices. The last twist closes the cycle, so the orientation sum is always zero.
  */
-export function stateFromTargets(pieceType: PieceType, targets: readonly Sticker[]): PieceState {
+export function stateFromTargets(
+  pieceType: PieceType,
+  targets: readonly Sticker[],
+): PieceState {
   const { orientations } = PIECE_SPECS[pieceType];
   const state = solvedPieceState(pieceType);
-  const cycle: Sticker[] = [{ position: BUFFER_POSITION, orientation: 0 }, ...targets];
+  const cycle: Sticker[] = [
+    { position: BUFFER_POSITION, orientation: 0 },
+    ...targets,
+  ];
 
   cycle.forEach((current, index) => {
     const next = cycle[(index + 1) % cycle.length]!;
     state.pieces[current.position] = next.position;
-    state.orientation[current.position] = (next.orientation - current.orientation + orientations) % orientations;
+    state.orientation[current.position] =
+      (next.orientation - current.orientation + orientations) % orientations;
   });
   return state;
 }
@@ -132,10 +157,15 @@ export function generateSingleCycleScramble(
   const hasParity = request.mode === "full" && request.includeParity;
 
   const buildTargets = (pieceType: PieceType): Sticker[] => {
-    const pairs = request.targetPairs.filter((pair) => pair.pieceType === pieceType);
+    const pairs = request.targetPairs.filter(
+      (pair) => pair.pieceType === pieceType,
+    );
     const isScrambled = request.mode === "full" || request.mode === pieceType;
     if (!isScrambled) {
-      if (pairs.length > 0) throw new Error(`Selected ${pieceType} pairs are not available in this scramble mode`);
+      if (pairs.length > 0)
+        throw new Error(
+          `Selected ${pieceType} pairs are not available in this scramble mode`,
+        );
       return [];
     }
     return generateTargets(pieceType, hasParity, pairs, random);
@@ -148,8 +178,14 @@ export function generateSingleCycleScramble(
     edgeTargets,
     cornerTargets,
     state: {
-      edges: edgeTargets.length > 0 ? stateFromTargets("edges", edgeTargets) : solvedPieceState("edges"),
-      corners: cornerTargets.length > 0 ? stateFromTargets("corners", cornerTargets) : solvedPieceState("corners"),
+      edges:
+        edgeTargets.length > 0
+          ? stateFromTargets("edges", edgeTargets)
+          : solvedPieceState("edges"),
+      corners:
+        cornerTargets.length > 0
+          ? stateFromTargets("corners", cornerTargets)
+          : solvedPieceState("corners"),
     },
   };
 }

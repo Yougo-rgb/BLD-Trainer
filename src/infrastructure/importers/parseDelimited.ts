@@ -15,13 +15,19 @@ export interface ParsedFile<T> {
   errors: ImportError[];
 }
 
-export function parseDelimited(content: string, headerFirstCell: string): { rows: ParsedRow[]; errors: ImportError[] } {
+export function parseDelimited(
+  content: string,
+  headerFirstCell: string,
+): { rows: ParsedRow[]; errors: ImportError[] } {
   const result = Papa.parse<string[]>(content.replace(/^\uFEFF/, ""), {
     delimiter: content.includes("\t") ? "\t" : "",
     skipEmptyLines: false,
   });
   const rows = result.data
-    .map((cells, index) => ({ line: index + 1, cells: cells.map((cell) => cell.trim()) }))
+    .map((cells, index) => ({
+      line: index + 1,
+      cells: cells.map((cell) => cell.trim()),
+    }))
     .filter((row) => row.cells.some(Boolean));
   if (rows[0]?.cells[0]?.toLowerCase() === headerFirstCell) rows.shift();
 

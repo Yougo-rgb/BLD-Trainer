@@ -7,8 +7,17 @@ import {
   type TrainingCard,
   type TrainingMode,
 } from "./models.ts";
-import { average, rankCardsByRecentAverage, recentAverageMs } from "./statistics.ts";
-import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_MINUTE, remainingDaysUntilDeadline, startOfLocalDay } from "./time.ts";
+import {
+  average,
+  rankCardsByRecentAverage,
+  recentAverageMs,
+} from "./statistics.ts";
+import {
+  MILLISECONDS_PER_DAY,
+  MILLISECONDS_PER_MINUTE,
+  remainingDaysUntilDeadline,
+  startOfLocalDay,
+} from "./time.ts";
 
 const MINIMUM_EASE = 1.3;
 const MAXIMUM_EASE = 3.0;
@@ -46,7 +55,13 @@ export function calculateReferenceTimeMs(
   mode: AttemptMode,
   targetTimeMs: number,
 ): number {
-  const userAverage = average(cards.map((card) => recentAverageMs(card.attempts.filter(isDrillAttempt), mode)).filter((time) => time > 0));
+  const userAverage = average(
+    cards
+      .map((card) =>
+        recentAverageMs(card.attempts.filter(isDrillAttempt), mode),
+      )
+      .filter((time) => time > 0),
+  );
   return userAverage > 0 ? Math.min(userAverage, targetTimeMs) : targetTimeMs;
 }
 
@@ -62,7 +77,8 @@ export function scheduleNextReview(
   context: ScheduleContext,
 ): CardScheduling {
   const averageTimeMs = recentAverageMs(attemptsIncludingCurrent);
-  const clampEase = (ease: number) => Math.min(MAXIMUM_EASE, Math.max(MINIMUM_EASE, ease));
+  const clampEase = (ease: number) =>
+    Math.min(MAXIMUM_EASE, Math.max(MINIMUM_EASE, ease));
   const retryIn = (minutes: number, easeFactor: number): CardScheduling => ({
     easeFactor,
     intervalDays: 0,
@@ -70,7 +86,8 @@ export function scheduleNextReview(
     averageTimeMs,
   });
 
-  if (!attempt.isSuccess) return retryIn(1, clampEase(previous.easeFactor - 0.3));
+  if (!attempt.isSuccess)
+    return retryIn(1, clampEase(previous.easeFactor - 0.3));
 
   const speedRatio = attempt.durationMs / context.referenceTimeMs;
   const easeDelta = Math.min(0.15, Math.max(-0.25, (1 - speedRatio) * 0.3));
@@ -80,10 +97,16 @@ export function scheduleNextReview(
   if (speedRatio > 1.3) return retryIn(10, easeFactor);
 
   const growth = speedRatio > 1 ? 1.2 : easeFactor;
-  const uncappedInterval = previous.intervalDays === 0 ? 1 : previous.intervalDays * growth;
-  const daysLeft = remainingDaysUntilDeadline(context.now, context.targetDateTimestamp);
+  const uncappedInterval =
+    previous.intervalDays === 0 ? 1 : previous.intervalDays * growth;
+  const daysLeft = remainingDaysUntilDeadline(
+    context.now,
+    context.targetDateTimestamp,
+  );
   const deadlineCap = Math.max(1, Math.floor(daysLeft / 3));
-  const markerCap = context.isMustPractice ? MUST_PRACTICE_MAXIMUM_INTERVAL_DAYS : deadlineCap;
+  const markerCap = context.isMustPractice
+    ? MUST_PRACTICE_MAXIMUM_INTERVAL_DAYS
+    : deadlineCap;
   const intervalDays = Math.min(uncappedInterval, deadlineCap, markerCap);
 
   return {
@@ -116,13 +139,23 @@ export function calculateDailyReviewQuota(
     const earlier = drills.filter((a) => a.timestamp < dayStart);
     completedToday += drills.length - earlier.length;
     const successes = earlier.filter((a) => a.isSuccess).length;
-    if (successes < LEARNING_REVIEWS_PER_CARD) outstandingReviews += LEARNING_REVIEWS_PER_CARD - successes;
-    else if (card.scheduling.nextReviewTimestamp < dayStart + MILLISECONDS_PER_DAY) outstandingReviews += 1;
+    if (successes < LEARNING_REVIEWS_PER_CARD)
+      outstandingReviews += LEARNING_REVIEWS_PER_CARD - successes;
+    else if (
+      card.scheduling.nextReviewTimestamp <
+      dayStart + MILLISECONDS_PER_DAY
+    )
+      outstandingReviews += 1;
   }
 
-  const averageCardTime = average(cards.map((c) => c.scheduling.averageTimeMs).filter((t) => t > 0));
-  const timePerReview = (averageCardTime || fallbackCardTimeMs) + HANDLING_OVERHEAD_MS;
-  const budgetCapacity = Math.floor((dailyTimeBudgetMinutes * MILLISECONDS_PER_MINUTE) / timePerReview);
+  const averageCardTime = average(
+    cards.map((c) => c.scheduling.averageTimeMs).filter((t) => t > 0),
+  );
+  const timePerReview =
+    (averageCardTime || fallbackCardTimeMs) + HANDLING_OVERHEAD_MS;
+  const budgetCapacity = Math.floor(
+    (dailyTimeBudgetMinutes * MILLISECONDS_PER_MINUTE) / timePerReview,
+  );
   const requiredPerDay = Math.ceil(outstandingReviews / remainingDays);
 
   return {
@@ -150,14 +183,18 @@ export function filterCards(
   const matches = cards.filter((card) => {
     const pair = card.pair.toUpperCase();
     return (
-      (!filter.startingLetter || pair.startsWith(filter.startingLetter.toUpperCase())) &&
-      (!filter.containedLetter || pair.includes(filter.containedLetter.toUpperCase())) &&
+      (!filter.startingLetter ||
+        pair.startsWith(filter.startingLetter.toUpperCase())) &&
+      (!filter.containedLetter ||
+        pair.includes(filter.containedLetter.toUpperCase())) &&
       (!filter.exactPair || pair === filter.exactPair.toUpperCase()) &&
       (filter.category === "all" || card.category === filter.category)
     );
   });
   if (!filter.slowestOnly) return matches;
-  return rankCardsByRecentAverage(matches).slice(0, slowestCardCount).map((ranked) => ranked.card);
+  return rankCardsByRecentAverage(matches)
+    .slice(0, slowestCardCount)
+    .map((ranked) => ranked.card);
 }
 
 export function buildQueueEntries(
@@ -171,26 +208,49 @@ export function buildQueueEntries(
   for (const card of cards) {
     const modes = availableModes(card);
     const drillCount = card.attempts.filter(isDrillAttempt).length;
-    const mode = trainingMode === "mixed" ? modes[drillCount % modes.length] : trainingMode;
+    const mode =
+      trainingMode === "mixed"
+        ? modes[drillCount % modes.length]
+        : trainingMode;
     if (!mode || !modes.includes(mode)) continue;
-    if (mode === "word") wordEntries.set(card.pair, [...(wordEntries.get(card.pair) ?? []), card]);
-    else entries.push({ card, mode, isMustPractice: card.isMustPractice === true });
+    if (mode === "word")
+      wordEntries.set(card.pair, [...(wordEntries.get(card.pair) ?? []), card]);
+    else
+      entries.push({
+        card,
+        mode,
+        isMustPractice: card.isMustPractice === true,
+      });
   }
 
   // A word is shared by the edge and corner card of a pair: queue it once, on the card holding its history.
   for (const [pair, candidates] of wordEntries) {
-    const wordCount = (card: TrainingCard) => card.attempts.filter((a) => a.mode === "word").length;
-    const card = candidates.reduce((best, next) => (wordCount(next) > wordCount(best) ? next : best));
-    entries.push({ card, mode: "word", isMustPractice: mustPracticeWords[pair] === true });
+    const wordCount = (card: TrainingCard) =>
+      card.attempts.filter((a) => a.mode === "word").length;
+    const card = candidates.reduce((best, next) =>
+      wordCount(next) > wordCount(best) ? next : best,
+    );
+    entries.push({
+      card,
+      mode: "word",
+      isMustPractice: mustPracticeWords[pair] === true,
+    });
   }
   return entries;
 }
 
 function lastPracticedAt(entry: QueueEntry): number {
-  return entry.card.attempts.findLast((a) => isDrillAttempt(a) && a.mode === entry.mode)?.timestamp ?? 0;
+  return (
+    entry.card.attempts.findLast(
+      (a) => isDrillAttempt(a) && a.mode === entry.mode,
+    )?.timestamp ?? 0
+  );
 }
 
-function leastRecentlyPracticed(entries: readonly QueueEntry[], random: () => number): QueueEntry | undefined {
+function leastRecentlyPracticed(
+  entries: readonly QueueEntry[],
+  random: () => number,
+): QueueEntry | undefined {
   const oldest = Math.min(...entries.map(lastPracticedAt));
   const tied = entries.filter((entry) => lastPracticedAt(entry) === oldest);
   return tied[Math.floor(random() * tied.length)];
@@ -209,19 +269,30 @@ export function selectNextEntry(
   previousCardId?: string,
   random: () => number = Math.random,
 ): QueueEntry | undefined {
-  const candidates = entries.length > 1 ? entries.filter((e) => e.card.id !== previousCardId) : [...entries];
-  const pickNumber = entries.reduce((sum, e) => sum + e.card.attempts.filter(isDrillAttempt).length, 0);
+  const candidates =
+    entries.length > 1
+      ? entries.filter((e) => e.card.id !== previousCardId)
+      : [...entries];
+  const pickNumber = entries.reduce(
+    (sum, e) => sum + e.card.attempts.filter(isDrillAttempt).length,
+    0,
+  );
 
-  if (pickNumber % MAINTENANCE_PERIOD === MAINTENANCE_PERIOD - 1) return leastRecentlyPracticed(candidates, random);
+  if (pickNumber % MAINTENANCE_PERIOD === MAINTENANCE_PERIOD - 1)
+    return leastRecentlyPracticed(candidates, random);
 
   const marked = candidates.filter((e) => e.isMustPractice);
-  if (marked.length > 0 && pickNumber % MUST_PRACTICE_PERIOD === 1) return leastRecentlyPracticed(marked, random);
+  if (marked.length > 0 && pickNumber % MUST_PRACTICE_PERIOD === 1)
+    return leastRecentlyPracticed(marked, random);
 
   const byNextReview = (a: QueueEntry, b: QueueEntry) =>
-    a.card.scheduling.nextReviewTimestamp - b.card.scheduling.nextReviewTimestamp;
+    a.card.scheduling.nextReviewTimestamp -
+    b.card.scheduling.nextReviewTimestamp;
   const isSeen = (e: QueueEntry) => e.card.attempts.some(isDrillAttempt);
 
-  const due = candidates.filter((e) => isSeen(e) && e.card.scheduling.nextReviewTimestamp <= now);
+  const due = candidates.filter(
+    (e) => isSeen(e) && e.card.scheduling.nextReviewTimestamp <= now,
+  );
   if (due.length > 0) return due.sort(byNextReview)[0];
 
   const unseen = candidates.filter((e) => !isSeen(e));

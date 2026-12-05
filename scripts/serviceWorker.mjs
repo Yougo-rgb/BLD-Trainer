@@ -6,14 +6,22 @@ const WORKER_FILE = "sw.js";
 
 /** Writes a service worker that precaches every built file, versioned by a hash of their contents. */
 export function writeServiceWorker(outputDirectory) {
-  const files = readdirSync(outputDirectory, { recursive: true, withFileTypes: true })
+  const files = readdirSync(outputDirectory, {
+    recursive: true,
+    withFileTypes: true,
+  })
     .filter((entry) => entry.isFile())
-    .map((entry) => relative(outputDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .map((entry) =>
+      relative(outputDirectory, join(entry.parentPath, entry.name))
+        .split(sep)
+        .join("/"),
+    )
     .filter((file) => file !== WORKER_FILE && !file.endsWith(".map"))
     .sort();
 
   const hash = createHash("sha256");
-  for (const file of files) hash.update(file).update(readFileSync(join(outputDirectory, file)));
+  for (const file of files)
+    hash.update(file).update(readFileSync(join(outputDirectory, file)));
   const version = hash.digest("hex").slice(0, 12);
   const urls = ["./", ...files.map((file) => `./${file}`)];
 

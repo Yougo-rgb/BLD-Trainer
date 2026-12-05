@@ -1,4 +1,9 @@
-import type { CommutatorSplit, SolveRecord, SplitMode, UserSettings } from "./models.ts";
+import type {
+  CommutatorSplit,
+  SolveRecord,
+  SplitMode,
+  UserSettings,
+} from "./models.ts";
 
 export interface PlannedStep {
   kind: CommutatorSplit["kind"];
@@ -18,13 +23,22 @@ export function planExecutionSteps(
     (letters.match(/../g) ?? []).map((label) => ({ kind, label }));
   const edges = pairsOf(edgeLetters, "edges");
   const corners = pairsOf(cornerLetters, "corners");
-  const leftover = [edgeLetters, cornerLetters].map((l) => (l.length % 2 === 1 ? l.slice(-1) : "")).join("");
-  const parity: PlannedStep[] = leftover ? [{ kind: "parity", label: leftover }] : [];
+  const leftover = [edgeLetters, cornerLetters]
+    .map((l) => (l.length % 2 === 1 ? l.slice(-1) : ""))
+    .join("");
+  const parity: PlannedStep[] = leftover
+    ? [{ kind: "parity", label: leftover }]
+    : [];
   // TODO: let the user choose where parity is executed and reorder commutators before a solve.
-  return executionOrder === "edges-first" ? [...edges, ...parity, ...corners] : [...corners, ...parity, ...edges];
+  return executionOrder === "edges-first"
+    ? [...edges, ...parity, ...corners]
+    : [...corners, ...parity, ...edges];
 }
 
-export function expectedMarkCount(splitMode: SplitMode, steps: readonly PlannedStep[]): number {
+export function expectedMarkCount(
+  splitMode: SplitMode,
+  steps: readonly PlannedStep[],
+): number {
   if (splitMode === "none") return 1;
   return splitMode === "memo-execution" ? 2 : 1 + steps.length;
 }
@@ -38,15 +52,22 @@ export function summarizeSplits(
   startedAt: number,
   marks: readonly number[],
   steps: readonly PlannedStep[],
-): Pick<SolveRecord, "totalMs" | "memoMs" | "executionMs" | "commutatorSplits"> {
+): Pick<
+  SolveRecord,
+  "totalMs" | "memoMs" | "executionMs" | "commutatorSplits"
+> {
   const end = marks[marks.length - 1] ?? startedAt;
   const totalMs = Math.round(end - startedAt);
   const memoEnd = marks[0];
-  if (splitMode === "none" || memoEnd === undefined || marks.length < 2) return { totalMs, commutatorSplits: [] };
+  if (splitMode === "none" || memoEnd === undefined || marks.length < 2)
+    return { totalMs, commutatorSplits: [] };
 
   const memoMs = Math.round(memoEnd - startedAt);
   const isComplete = marks.length === expectedMarkCount(splitMode, steps);
-  const endedSteps = splitMode === "full" ? steps.slice(0, isComplete ? steps.length : marks.length - 2) : [];
+  const endedSteps =
+    splitMode === "full"
+      ? steps.slice(0, isComplete ? steps.length : marks.length - 2)
+      : [];
   return {
     totalMs,
     memoMs,

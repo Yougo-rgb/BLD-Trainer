@@ -15,8 +15,12 @@ export class RestoreBackupUseCase {
     const snapshot = parseBackup(content, defaults);
     for (const card of Object.values(snapshot.database.cards)) {
       if (!card.commutator) continue;
-      const problem = await this.findAlgorithmError(card.commutator, card.puzzle);
-      if (problem) throw new Error(`Invalid algorithm in card ${card.pair}: ${problem}`);
+      const problem = await this.findAlgorithmError(
+        card.commutator,
+        card.puzzle,
+      );
+      if (problem)
+        throw new Error(`Invalid algorithm in card ${card.pair}: ${problem}`);
     }
     return snapshot;
   }

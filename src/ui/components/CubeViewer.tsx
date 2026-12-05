@@ -10,12 +10,21 @@ interface CubeViewerProps {
   showSolution: boolean;
 }
 
-export function CubeViewer({ puzzle, algorithm, orientationRotation, showSolution }: CubeViewerProps) {
+export function CubeViewer({
+  puzzle,
+  algorithm,
+  orientationRotation,
+  showSolution,
+}: CubeViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const player = useRef<TwistyPlayer | null>(null);
 
   useEffect(() => {
-    const instance = new TwistyPlayer({ background: "none", hintFacelets: "none", controlPanel: "none" });
+    const instance = new TwistyPlayer({
+      background: "none",
+      hintFacelets: "none",
+      controlPanel: "none",
+    });
     player.current = instance;
     container.current?.appendChild(instance);
     return () => instance.remove();
@@ -25,7 +34,8 @@ export function CubeViewer({ puzzle, algorithm, orientationRotation, showSolutio
     const instance = player.current;
     if (!instance) return;
     instance.puzzle = puzzle;
-    instance.experimentalSetupAlg = `${orientationRotation} ${invertAlgorithm(algorithm)}`.trim();
+    instance.experimentalSetupAlg =
+      `${orientationRotation} ${invertAlgorithm(algorithm)}`.trim();
     instance.alg = showSolution ? algorithm : "";
     instance.controlPanel = showSolution ? "bottom-row" : "none";
     instance.timestamp = "start";

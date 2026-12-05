@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { AttemptMode, TrainingCard, TrainingMode } from "../../domain/models.ts";
+import type {
+  AttemptMode,
+  TrainingCard,
+  TrainingMode,
+} from "../../domain/models.ts";
 import type { QueueEntry, DailyQuota } from "../../domain/scheduler.ts";
-import { KeyboardInputSource, TouchInputSource, type TimerInputEvent } from "../../infrastructure/timerInput.ts";
+import {
+  KeyboardInputSource,
+  TouchInputSource,
+  type TimerInputEvent,
+} from "../../infrastructure/timerInput.ts";
 import { editCard, type AppStore } from "../hooks/useAppStore.ts";
 import { useTimer } from "../hooks/useTimer.ts";
 import { formatSeconds } from "../format.ts";
@@ -61,7 +69,9 @@ export function TrainingPanel(props: TrainingPanelProps) {
       : liveCard?.isMustPractice === true;
   const toggleMustPractice = () => {
     if (phase === "ready" || !activeEntry) return;
-    store.updateDatabase((db) => editCard.toggleMustPractice(db, activeEntry.card.id, markerTarget));
+    store.updateDatabase((db) =>
+      editCard.toggleMustPractice(db, activeEntry.card.id, markerTarget),
+    );
   };
 
   const finish = (isSuccess: boolean) => {
@@ -100,17 +110,36 @@ export function TrainingPanel(props: TrainingPanelProps) {
     }
   };
 
-  const markFailed = () => (phase === "running" ? stop(performance.now(), true) : finish(false));
+  const markFailed = () =>
+    phase === "running" ? stop(performance.now(), true) : finish(false);
   const toggleCube = () => updateSettings({ show3DCube: !settings.show3DCube });
 
-  const handlers = useRef({ handleTimerEvent, markFailed, discard, toggleCube, toggleMustPractice });
-  handlers.current = { handleTimerEvent, markFailed, discard, toggleCube, toggleMustPractice };
+  const handlers = useRef({
+    handleTimerEvent,
+    markFailed,
+    discard,
+    toggleCube,
+    toggleMustPractice,
+  });
+  handlers.current = {
+    handleTimerEvent,
+    markFailed,
+    discard,
+    toggleCube,
+    toggleMustPractice,
+  };
 
   useEffect(() => {
-    const sources = [new KeyboardInputSource(), new TouchInputSource(area.current!)];
-    const unsubscribers = sources.map((source) => source.subscribe((event) => handlers.current.handleTimerEvent(event)));
+    const sources = [
+      new KeyboardInputSource(),
+      new TouchInputSource(area.current!),
+    ];
+    const unsubscribers = sources.map((source) =>
+      source.subscribe((event) => handlers.current.handleTimerEvent(event)),
+    );
     const handleShortcut = (event: KeyboardEvent) => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey)
+        return;
       if ((event.target as Element).matches("input, textarea, select")) return;
       if (event.code === "KeyD") handlers.current.markFailed();
       if (event.code === "Escape") handlers.current.discard();
@@ -155,13 +184,17 @@ export function TrainingPanel(props: TrainingPanelProps) {
       </div>
       {quota.requiredPerDay > quota.budgetCapacity && (
         <div className="warning">
-          The deadline needs about {quota.requiredPerDay} cards per day; your time budget fits {quota.budgetCapacity}.
+          The deadline needs about {quota.requiredPerDay} cards per day; your
+          time budget fits {quota.budgetCapacity}.
         </div>
       )}
 
       <div className="training-area" ref={area}>
         {!entry ? (
-          <p>No cards match this mode and filter. Load demo data or import files in the Library tab.</p>
+          <p>
+            No cards match this mode and filter. Load demo data or import files
+            in the Library tab.
+          </p>
         ) : (
           <>
             {phase === "ready" ? (
@@ -172,18 +205,26 @@ export function TrainingPanel(props: TrainingPanelProps) {
                   {PROMPTS[entry.mode]} ({entry.card.category})
                 </div>
                 <div className="pair">{entry.card.pair}</div>
-                <button className={isMustPractice ? "active" : ""} aria-pressed={isMustPractice} onClick={toggleMustPractice}>
+                <button
+                  className={isMustPractice ? "active" : ""}
+                  aria-pressed={isMustPractice}
+                  onClick={toggleMustPractice}
+                >
                   Must practice (M)
                 </button>
               </>
             )}
             <div className="timer">{formatSeconds(timer.elapsedMs)}</div>
             <div className="answer">{phase === "review" ? answer : ""}</div>
-            {phase === "review" && markedFailed && <div className="warning">Marked as failed</div>}
+            {phase === "review" && markedFailed && (
+              <div className="warning">Marked as failed</div>
+            )}
             <div className="hint">
               {phase === "ready" && "Press Space or tap to reveal the card"}
-              {phase === "running" && "Space or tap to stop. D: failed. Esc: discard."}
-              {phase === "review" && `Space or tap: save as ${markedFailed ? "failed" : "success"}. D: failed. Esc: discard.`}
+              {phase === "running" &&
+                "Space or tap to stop. D: failed. Esc: discard."}
+              {phase === "review" &&
+                `Space or tap: save as ${markedFailed ? "failed" : "success"}. D: failed. Esc: discard.`}
             </div>
           </>
         )}
@@ -198,7 +239,10 @@ export function TrainingPanel(props: TrainingPanelProps) {
       </div>
 
       <div className="actions">
-        <button disabled={phase !== "review" || markedFailed} onClick={() => finish(true)}>
+        <button
+          disabled={phase !== "review" || markedFailed}
+          onClick={() => finish(true)}
+        >
           Success
         </button>
         <button disabled={phase === "ready"} onClick={markFailed}>

@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { GenerateScrambleUseCase, type GeneratedScramble } from "../../application/GenerateScrambleUseCase.ts";
+import {
+  GenerateScrambleUseCase,
+  type GeneratedScramble,
+} from "../../application/GenerateScrambleUseCase.ts";
 import type { SplitMode, UserSettings } from "../../domain/models.ts";
 import type { ScrambleMode } from "../../domain/scrambleGenerator.ts";
-import { expectedMarkCount, planExecutionSteps, summarizeSplits, type PlannedStep } from "../../domain/solve.ts";
+import {
+  expectedMarkCount,
+  planExecutionSteps,
+  summarizeSplits,
+  type PlannedStep,
+} from "../../domain/solve.ts";
 import { cubingScrambleSolver } from "../../infrastructure/cubeSolver.ts";
-import { KeyboardInputSource, TouchInputSource, type TimerInputEvent } from "../../infrastructure/timerInput.ts";
+import {
+  KeyboardInputSource,
+  TouchInputSource,
+  type TimerInputEvent,
+} from "../../infrastructure/timerInput.ts";
 import { formatSeconds } from "../format.ts";
 import type { AppStore } from "../hooks/useAppStore.ts";
 import { useTimer } from "../hooks/useTimer.ts";
@@ -27,16 +39,29 @@ interface ScramblePanelProps {
 
 type Phase = "idle" | "running" | "review";
 
-function runningLabel(splitMode: SplitMode, markCount: number, steps: readonly PlannedStep[]): string {
+function runningLabel(
+  splitMode: SplitMode,
+  markCount: number,
+  steps: readonly PlannedStep[],
+): string {
   if (splitMode === "none") return "Solving";
   if (markCount === 0) return "Memorization";
-  return splitMode === "memo-execution" ? "Execution" : `Commutator ${markCount} of ${steps.length}`;
+  return splitMode === "memo-execution"
+    ? "Execution"
+    : `Commutator ${markCount} of ${steps.length}`;
 }
 
-export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange }: ScramblePanelProps) {
+export function ScramblePanel({
+  store,
+  scramble,
+  onScrambleChange,
+  onBusyChange,
+}: ScramblePanelProps) {
   const { settings, updateSettings } = store;
   const [mode, setMode] = useState<ScrambleMode>(scramble?.mode ?? "full");
-  const [includeParity, setIncludeParity] = useState(scramble?.includeParity ?? false);
+  const [includeParity, setIncludeParity] = useState(
+    scramble?.includeParity ?? false,
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -50,14 +75,26 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
   const area = useRef<HTMLDivElement>(null);
 
   const steps = scramble
-    ? planExecutionSteps(scramble.edgeLetters, scramble.cornerLetters, settings.executionOrder)
+    ? planExecutionSteps(
+        scramble.edgeLetters,
+        scramble.cornerLetters,
+        settings.executionOrder,
+      )
     : [];
   const { splitMode } = settings;
 
   const targetable = Object.values(store.database.cards)
-    .filter((c) => c.puzzle === "3x3x3" && c.commutator && (c.category === "edges" || c.category === "corners"))
+    .filter(
+      (c) =>
+        c.puzzle === "3x3x3" &&
+        c.commutator &&
+        (c.category === "edges" || c.category === "corners"),
+    )
     .filter((c) => mode === "full" || c.category === mode)
-    .sort((a, b) => a.category.localeCompare(b.category) || a.pair.localeCompare(b.pair));
+    .sort(
+      (a, b) =>
+        a.category.localeCompare(b.category) || a.pair.localeCompare(b.pair),
+    );
   const selected = targetable.filter((c) => selectedIds.includes(c.id));
 
   useEffect(() => {
@@ -73,7 +110,9 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
     setShowMemo(false);
     timer.reset();
     try {
-      onScrambleChange(await generateScramble.execute(mode, includeParity, selected, settings));
+      onScrambleChange(
+        await generateScramble.execute(mode, includeParity, selected, settings),
+      );
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -111,7 +150,9 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
     const splitCount = summary.commutatorSplits.length;
     setMessage(
       `Solve saved: ${formatSeconds(summary.totalMs)}${isSuccess ? "" : " (DNF)"}.` +
-        (splitCount > 0 ? ` ${matched} of ${splitCount} splits added to commutator statistics.` : ""),
+        (splitCount > 0
+          ? ` ${matched} of ${splitCount} splits added to commutator statistics.`
+          : ""),
     );
     discard();
     onScrambleChange(undefined);
@@ -125,9 +166,14 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
       timer.start(timestamp);
       setPhase("running");
     } else if (phase === "running" && kind !== "start") {
-      if (timestamp - (marks[marks.length - 1] ?? startedAt.current) < MINIMUM_PRESS_GAP_MS) return;
+      if (
+        timestamp - (marks[marks.length - 1] ?? startedAt.current) <
+        MINIMUM_PRESS_GAP_MS
+      )
+        return;
       const next = [...marks, timestamp];
-      if (next.length >= expectedMarkCount(splitMode, steps)) finishTiming(next, false);
+      if (next.length >= expectedMarkCount(splitMode, steps))
+        finishTiming(next, false);
       else setMarks(next);
     } else if (phase === "review" && kind === "toggle") {
       save(!markedFailed);
@@ -145,14 +191,32 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
   };
   const undoSplit = () => phase === "running" && setMarks(marks.slice(0, -1));
 
-  const handlers = useRef({ handleTimerEvent, markFailed, stopNow, undoSplit, discard });
-  handlers.current = { handleTimerEvent, markFailed, stopNow, undoSplit, discard };
+  const handlers = useRef({
+    handleTimerEvent,
+    markFailed,
+    stopNow,
+    undoSplit,
+    discard,
+  });
+  handlers.current = {
+    handleTimerEvent,
+    markFailed,
+    stopNow,
+    undoSplit,
+    discard,
+  };
 
   useEffect(() => {
-    const sources = [new KeyboardInputSource(), new TouchInputSource(area.current!)];
-    const unsubscribers = sources.map((source) => source.subscribe((event) => handlers.current.handleTimerEvent(event)));
+    const sources = [
+      new KeyboardInputSource(),
+      new TouchInputSource(area.current!),
+    ];
+    const unsubscribers = sources.map((source) =>
+      source.subscribe((event) => handlers.current.handleTimerEvent(event)),
+    );
     const handleShortcut = (event: KeyboardEvent) => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey)
+        return;
       if ((event.target as Element).matches("input, textarea, select")) return;
       if (event.code === "KeyD") handlers.current.markFailed();
       if (event.code === "Escape") handlers.current.discard();
@@ -167,8 +231,13 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
   }, []);
 
   const toggle = (id: string) =>
-    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
-  const summary = phase === "review" ? summarizeSplits(splitMode, startedAt.current, marks, steps) : undefined;
+    setSelectedIds((ids) =>
+      ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id],
+    );
+  const summary =
+    phase === "review"
+      ? summarizeSplits(splitMode, startedAt.current, marks, steps)
+      : undefined;
   const isIdle = phase === "idle";
 
   return (
@@ -178,7 +247,11 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
           <div className="toolbar">
             <div className="segmented">
               {MODES.map(([value, label]) => (
-                <button key={value} className={value === mode ? "active" : ""} onClick={() => setMode(value)}>
+                <button
+                  key={value}
+                  className={value === mode ? "active" : ""}
+                  onClick={() => setMode(value)}
+                >
                   {label}
                 </button>
               ))}
@@ -192,15 +265,21 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
               />
               Include Parity
             </label>
-            <button className="primary" onClick={generate} disabled={isGenerating}>
+            <button
+              className="primary"
+              onClick={generate}
+              disabled={isGenerating}
+            >
               {isGenerating ? "Generating..." : "Generate"}
             </button>
           </div>
           <div className="toolbar">
             <select
               aria-label="Split mode"
-                value={splitMode}
-              onChange={(e) => updateSettings({ splitMode: e.target.value as SplitMode })}
+              value={splitMode}
+              onChange={(e) =>
+                updateSettings({ splitMode: e.target.value as SplitMode })
+              }
             >
               <option value="none">No splits</option>
               <option value="memo-execution">Memo / Execution</option>
@@ -208,8 +287,13 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
             </select>
             <select
               aria-label="Execution order"
-                value={settings.executionOrder}
-              onChange={(e) => updateSettings({ executionOrder: e.target.value as UserSettings["executionOrder"] })}
+              value={settings.executionOrder}
+              onChange={(e) =>
+                updateSettings({
+                  executionOrder: e.target
+                    .value as UserSettings["executionOrder"],
+                })
+              }
             >
               <option value="edges-first">Edges first</option>
               <option value="corners-first">Corners first</option>
@@ -218,21 +302,40 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
         </>
       )}
 
-      <div className={`scramble-area ${phase === "running" ? "timing" : ""}`} ref={area}>
-        {phase !== "running" && <div className="scramble-text">{scramble?.scramble ?? "No scramble yet"}</div>}
-        {isIdle && <p className="hint">Scramble with White on top and Green in front. Buffers: UF (edges), UFR (corners).</p>}
+      <div
+        className={`scramble-area ${phase === "running" ? "timing" : ""}`}
+        ref={area}
+      >
+        {phase !== "running" && (
+          <div className="scramble-text">
+            {scramble?.scramble ?? "No scramble yet"}
+          </div>
+        )}
+        {isIdle && (
+          <p className="hint">
+            Scramble with White on top and Green in front. Buffers: UF (edges),
+            UFR (corners).
+          </p>
+        )}
         {error && <div className="warning">{error}</div>}
         {message && <div>{message}</div>}
-        {phase === "running" && <div className="split-label">{runningLabel(splitMode, marks.length, steps)}</div>}
+        {phase === "running" && (
+          <div className="split-label">
+            {runningLabel(splitMode, marks.length, steps)}
+          </div>
+        )}
         <div className="timer">{formatSeconds(timer.elapsedMs)}</div>
         <p className="hint">
           {isIdle && scramble && "Press Space or tap to start"}
-          {phase === "running" && "Space or tap: next. Enter: stop. Backspace: undo split. D: DNF. Esc: discard."}
-          {phase === "review" && `Space or tap: save as ${markedFailed ? "DNF" : "success"}. D: DNF. Esc: discard.`}
+          {phase === "running" &&
+            "Space or tap: next. Enter: stop. Backspace: undo split. D: DNF. Esc: discard."}
+          {phase === "review" &&
+            `Space or tap: save as ${markedFailed ? "DNF" : "success"}. D: DNF. Esc: discard.`}
         </p>
         {summary?.memoMs !== undefined && (
           <div className="mono">
-            Memo {formatSeconds(summary.memoMs)} / Execution {formatSeconds(summary.executionMs ?? 0)}
+            Memo {formatSeconds(summary.memoMs)} / Execution{" "}
+            {formatSeconds(summary.executionMs ?? 0)}
           </div>
         )}
         {summary && summary.commutatorSplits.length > 0 && (
@@ -244,7 +347,11 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
             ))}
           </ol>
         )}
-        {isIdle && scramble && <button onClick={() => setShowMemo(!showMemo)}>{showMemo ? "Hide memo" : "Show memo"}</button>}
+        {isIdle && scramble && (
+          <button onClick={() => setShowMemo(!showMemo)}>
+            {showMemo ? "Hide memo" : "Show memo"}
+          </button>
+        )}
         {isIdle && scramble && showMemo && (
           <dl className="memo">
             <dt>Edges</dt>
@@ -263,8 +370,13 @@ export function ScramblePanel({ store, scramble, onScrambleChange, onBusyChange 
           </div>
           <div className="pair-grid">
             {targetable.map((card) => (
-              <button key={card.id} className={selectedIds.includes(card.id) ? "active" : ""} onClick={() => toggle(card.id)}>
-                {card.pair} <small>{card.category === "edges" ? "E" : "C"}</small>
+              <button
+                key={card.id}
+                className={selectedIds.includes(card.id) ? "active" : ""}
+                onClick={() => toggle(card.id)}
+              >
+                {card.pair}{" "}
+                <small>{card.category === "edges" ? "E" : "C"}</small>
               </button>
             ))}
           </div>

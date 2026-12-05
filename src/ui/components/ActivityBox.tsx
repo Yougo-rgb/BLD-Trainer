@@ -6,20 +6,38 @@ import { formatSeconds } from "../format.ts";
 
 const RECENT_LIMIT = 50;
 
-const TYPE_LETTERS = { edges: "E", corners: "C", parity: "P" } as Record<string, string>;
+const TYPE_LETTERS = { edges: "E", corners: "C", parity: "P" } as Record<
+  string,
+  string
+>;
 
-export function ActivityBox({ database, activeEntries }: { database: CardDatabase; activeEntries: QueueEntry[] }) {
+export function ActivityBox({
+  database,
+  activeEntries,
+}: {
+  database: CardDatabase;
+  activeEntries: QueueEntry[];
+}) {
   const [view, setView] = useState<"active" | "recent">("active");
-  const recent = view === "recent" ? listRecentActivity(database, RECENT_LIMIT) : [];
-  const active = [...activeEntries].sort((a, b) => a.card.pair.localeCompare(b.card.pair));
+  const recent =
+    view === "recent" ? listRecentActivity(database, RECENT_LIMIT) : [];
+  const active = [...activeEntries].sort((a, b) =>
+    a.card.pair.localeCompare(b.card.pair),
+  );
 
   return (
     <div className="activity">
       <div className="segmented">
-        <button className={view === "active" ? "active" : ""} onClick={() => setView("active")}>
+        <button
+          className={view === "active" ? "active" : ""}
+          onClick={() => setView("active")}
+        >
           Active cases ({active.length})
         </button>
-        <button className={view === "recent" ? "active" : ""} onClick={() => setView("recent")}>
+        <button
+          className={view === "recent" ? "active" : ""}
+          onClick={() => setView("recent")}
+        >
           Recent attempts
         </button>
       </div>
@@ -41,9 +59,14 @@ export function ActivityBox({ database, activeEntries }: { database: CardDatabas
             </span>
           </li>
         ))}
-        {(view === "active" ? active.length : recent.length) === 0 && <li>Nothing to show</li>}
+        {(view === "active" ? active.length : recent.length) === 0 && (
+          <li>Nothing to show</li>
+        )}
       </ul>
-      <p className="hint">E edge, C corner, W word, P parity{view === "recent" ? ", S scramble solve" : ""}</p>
+      <p className="hint">
+        E edge, C corner, W word, P parity
+        {view === "recent" ? ", S scramble solve" : ""}
+      </p>
     </div>
   );
 }

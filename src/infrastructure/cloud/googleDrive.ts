@@ -37,12 +37,18 @@ declare global {
   }
 }
 
-async function request(token: string, url: string, init: RequestInit = {}): Promise<Response> {
+async function request(
+  token: string,
+  url: string,
+  init: RequestInit = {},
+): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${token}`);
   const response = await fetch(url, { ...init, headers, cache: "no-store" });
-  if (response.status === 401) throw new Error("The Google session expired. Sign in again.");
-  if (!response.ok) throw new Error(`Google Drive request failed (${response.status}).`);
+  if (response.status === 401)
+    throw new Error("The Google session expired. Sign in again.");
+  if (!response.ok)
+    throw new Error(`Google Drive request failed (${response.status}).`);
   return response;
 }
 
@@ -68,7 +74,9 @@ class GoogleAuthProvider implements AuthProvider {
       element.onerror = () => {
         this.script = undefined;
         element.remove();
-        reject(new Error("Could not load Google sign-in. Check your connection."));
+        reject(
+          new Error("Could not load Google sign-in. Check your connection."),
+        );
       };
       document.head.append(element);
     });
@@ -84,7 +92,8 @@ class GoogleAuthProvider implements AuthProvider {
           client_id: this.clientId,
           scope: SCOPE,
           callback: resolve,
-          error_callback: (error) => reject(new Error(`Sign-in was not completed (${error.type}).`)),
+          error_callback: (error) =>
+            reject(new Error(`Sign-in was not completed (${error.type}).`)),
         })
         .requestAccessToken();
     });
@@ -92,8 +101,17 @@ class GoogleAuthProvider implements AuthProvider {
     if (!token || !response.scope?.split(" ").includes(SCOPE)) {
       throw new Error("Access to the application data folder was not granted.");
     }
-    const about = await request(token, `${API}/about?fields=user(permissionId,emailAddress,displayName)`);
-    const { user } = (await about.json()) as { user: { permissionId: string; emailAddress?: string; displayName: string } };
+    const about = await request(
+      token,
+      `${API}/about?fields=user(permissionId,emailAddress,displayName)`,
+    );
+    const { user } = (await about.json()) as {
+      user: {
+        permissionId: string;
+        emailAddress?: string;
+        displayName: string;
+      };
+    };
     return {
       providerId: this.id,
       accountId: user.permissionId,
@@ -104,7 +122,12 @@ class GoogleAuthProvider implements AuthProvider {
   }
 
   signOut(session: AuthSession): Promise<void> {
-    return new Promise((resolve) => window.google?.accounts.oauth2.revoke(session.accessToken, () => resolve()) ?? resolve());
+    return new Promise(
+      (resolve) =>
+        window.google?.accounts.oauth2.revoke(session.accessToken, () =>
+          resolve(),
+        ) ?? resolve(),
+    );
   }
 }
 
@@ -126,7 +149,9 @@ function createDriveStore({ accessToken }: AuthSession): RemoteStore {
           pageSize: "100",
           ...(pageToken ? { pageToken } : {}),
         });
-        const page = (await (await request(accessToken, `${API}/files?${query}`)).json()) as {
+        const page = (await (
+          await request(accessToken, `${API}/files?${query}`)
+        ).json()) as {
           files: DriveFile[];
           nextPageToken?: string;
         };
@@ -137,36 +162,65 @@ function createDriveStore({ accessToken }: AuthSession): RemoteStore {
       return files.flatMap((file) => {
         const { snapshotId, ...rest } = file.appProperties ?? {};
         if (!snapshotId) return [];
-        return [{ fileId: file.id, snapshotId, parentIds: Object.values(rest), createdAt: Date.parse(file.createdTime) }];
+        return [
+          {
+            fileId: file.id,
+            snapshotId,
+            parentIds: Object.values(rest),
+            createdAt: Date.parse(file.createdTime),
+          },
+        ];
       });
     },
 
     async download(fileId) {
-      return (await request(accessToken, `${API}/files/${fileId}?alt=media`)).text();
+      return (
+        await request(accessToken, `${API}/files/${fileId}?alt=media`)
+      ).text();
     },
 
     async upload(snapshotId, parentIds, content) {
       const appProperties = {
         snapshotId,
-        ...Object.fromEntries(parentIds.map((id, index) => [`parent${index}`, id])),
+        ...Object.fromEntries(
+          parentIds.map((id, index) => [`parent${index}`, id]),
+        ),
       };
       // A resumable session has no practical size limit, which unlimited history requires.
-      const session = await request(accessToken, `${UPLOAD_API}?uploadType=resumable`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: `${FILE_PREFIX}${snapshotId}.json`, parents: ["appDataFolder"], appProperties }),
-      });
+      const session = await request(
+        accessToken,
+        `${UPLOAD_API}?uploadType=resumable`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: `${FILE_PREFIX}${snapshotId}.json`,
+            parents: ["appDataFolder"],
+            appProperties,
+          }),
+        },
+      );
       const location = session.headers.get("Location");
-      if (!location) throw new Error("Google Drive did not open an upload session.");
-      await request(accessToken, location, { method: "PUT", headers: { "Content-Type": "application/json" }, body: content });
+      if (!location)
+        throw new Error("Google Drive did not open an upload session.");
+      await request(accessToken, location, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: content,
+      });
     },
 
     async remove(fileId) {
-      await request(accessToken, `${API}/files/${fileId}`, { method: "DELETE" });
+      await request(accessToken, `${API}/files/${fileId}`, {
+        method: "DELETE",
+      });
     },
   };
 }
 
 export function createGoogleDriveBackend(clientId: string): CloudBackend {
-  return { auth: new GoogleAuthProvider(clientId), createStore: createDriveStore };
+  return {
+    auth: new GoogleAuthProvider(clientId),
+    createStore: createDriveStore,
+  };
 }

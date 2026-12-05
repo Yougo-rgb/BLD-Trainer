@@ -16,7 +16,9 @@ interface LineChartProps {
 }
 
 export function LineChart({ title, series, formatX }: LineChartProps) {
-  const visible = series.map((s, styleIndex) => ({ ...s, styleIndex })).filter((s) => s.points.length > 0);
+  const visible = series
+    .map((s, styleIndex) => ({ ...s, styleIndex }))
+    .filter((s) => s.points.length > 0);
   const points = visible.flatMap((s) => s.points);
 
   const heading = <h3>{title}</h3>;
@@ -30,13 +32,21 @@ export function LineChart({ title, series, formatX }: LineChartProps) {
   }
 
   const [minX, maxX, maxY] = points.reduce(
-    ([low, high, top], p) => [Math.min(low!, p.x), Math.max(high!, p.x), Math.max(top!, p.valueMs)],
+    ([low, high, top], p) => [
+      Math.min(low!, p.x),
+      Math.max(high!, p.x),
+      Math.max(top!, p.valueMs),
+    ],
     [Infinity, -Infinity, 0],
   ) as [number, number, number];
   const ceiling = maxY * 1.1 || 1;
   const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const x = (value: number) => MARGIN.left + (maxX === minX ? plotWidth / 2 : ((value - minX) / (maxX - minX)) * plotWidth);
+  const x = (value: number) =>
+    MARGIN.left +
+    (maxX === minX
+      ? plotWidth / 2
+      : ((value - minX) / (maxX - minX)) * plotWidth);
   const y = (value: number) => MARGIN.top + plotHeight * (1 - value / ceiling);
 
   return (
@@ -54,18 +64,37 @@ export function LineChart({ title, series, formatX }: LineChartProps) {
           ))}
         </figcaption>
       )}
-      <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${title}, in seconds`}>
+      <svg
+        className="chart"
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        role="img"
+        aria-label={`${title}, in seconds`}
+      >
         {[0, 0.5, 1].map((fraction) => (
           <g key={fraction}>
-            <line className="grid-line" x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(ceiling * fraction)} y2={y(ceiling * fraction)} />
-            <text x={MARGIN.left - 6} y={y(ceiling * fraction) + 4} textAnchor="end">
+            <line
+              className="grid-line"
+              x1={MARGIN.left}
+              x2={WIDTH - MARGIN.right}
+              y1={y(ceiling * fraction)}
+              y2={y(ceiling * fraction)}
+            />
+            <text
+              x={MARGIN.left - 6}
+              y={y(ceiling * fraction) + 4}
+              textAnchor="end"
+            >
               {formatSeconds(ceiling * fraction)}
             </text>
           </g>
         ))}
         {visible.map((s) => (
           <g key={s.name} className={`series-${s.styleIndex}`}>
-            <polyline points={s.points.map((p) => `${x(p.x)},${y(p.valueMs)}`).join(" ")} />
+            <polyline
+              points={s.points
+                .map((p) => `${x(p.x)},${y(p.valueMs)}`)
+                .join(" ")}
+            />
             {s.points.map((p, index) => (
               <circle key={index} cx={x(p.x)} cy={y(p.valueMs)} r={2.5}>
                 <title>{`${formatX(p.x)}: ${formatSeconds(p.valueMs)} s`}</title>

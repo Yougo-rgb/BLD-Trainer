@@ -15,16 +15,20 @@ export interface TimerInputSource {
 }
 
 function isInteractiveTextTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.matches("input, textarea, select");
+  return (
+    target instanceof HTMLElement && target.matches("input, textarea, select")
+  );
 }
 
 export class KeyboardInputSource implements TimerInputSource {
   subscribe(listener: TimerInputListener): () => void {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || isInteractiveTextTarget(event.target)) return;
+      if (event.code !== "Space" || isInteractiveTextTarget(event.target))
+        return;
       // Cancelling both keydown and keyup also stops a focused button from being clicked.
       event.preventDefault();
-      if (event.type === "keydown" && !event.repeat) listener({ kind: "toggle", timestamp: performance.now() });
+      if (event.type === "keydown" && !event.repeat)
+        listener({ kind: "toggle", timestamp: performance.now() });
     };
     window.addEventListener("keydown", handleKey);
     window.addEventListener("keyup", handleKey);
@@ -44,7 +48,13 @@ export class TouchInputSource implements TimerInputSource {
 
   subscribe(listener: TimerInputListener): () => void {
     const handlePointer = (event: PointerEvent) => {
-      if (event.button !== 0 || (event.target as Element).closest("button, input, select, label, .splits, twisty-player")) return;
+      if (
+        event.button !== 0 ||
+        (event.target as Element).closest(
+          "button, input, select, label, .splits, twisty-player",
+        )
+      )
+        return;
       event.preventDefault();
       listener({ kind: "toggle", timestamp: performance.now() });
     };

@@ -1,5 +1,10 @@
 import type { CardCategory } from "../../domain/models.ts";
-import { parseDelimited, type ImportError, type ParsedFile, type ParsedRow } from "./parseDelimited.ts";
+import {
+  parseDelimited,
+  type ImportError,
+  type ParsedFile,
+  type ParsedRow,
+} from "./parseDelimited.ts";
 
 export interface WordRow {
   pair: string;
@@ -18,7 +23,13 @@ export interface ParityRow {
   algorithm: string;
 }
 
-const COMMUTATOR_CATEGORIES: readonly CardCategory[] = ["edges", "corners", "parity", "floating-edges", "4bld-wings"];
+const COMMUTATOR_CATEGORIES: readonly CardCategory[] = [
+  "edges",
+  "corners",
+  "parity",
+  "floating-edges",
+  "4bld-wings",
+];
 
 function mapRows<T>(
   content: string,
@@ -30,7 +41,8 @@ function mapRows<T>(
   const errors: ImportError[] = [...parsed.errors];
   for (const row of parsed.rows) {
     const mapped = mapRow(row);
-    if (typeof mapped === "string") errors.push({ line: row.line, message: mapped });
+    if (typeof mapped === "string")
+      errors.push({ line: row.line, message: mapped });
     else rows.push({ ...mapped, line: row.line });
   }
   return { rows, errors };
@@ -42,14 +54,25 @@ export function parseWordsFile(content: string): ParsedFile<WordRow> {
   );
 }
 
-export function parseCommutatorsFile(content: string): ParsedFile<CommutatorRow> {
+export function parseCommutatorsFile(
+  content: string,
+): ParsedFile<CommutatorRow> {
   return mapRows<CommutatorRow>(content, "pair", ({ cells }) => {
     const [pair, commutator, rawCategory, buffer] = cells;
-    if (cells.length > 4) return "Too many columns; quote commutators that contain commas";
-    if (!pair || !commutator || !rawCategory) return "Expected: pair, commutator, category, buffer";
-    const category = COMMUTATOR_CATEGORIES.find((c) => c === rawCategory.toLowerCase());
+    if (cells.length > 4)
+      return "Too many columns; quote commutators that contain commas";
+    if (!pair || !commutator || !rawCategory)
+      return "Expected: pair, commutator, category, buffer";
+    const category = COMMUTATOR_CATEGORIES.find(
+      (c) => c === rawCategory.toLowerCase(),
+    );
     if (!category) return `Unknown category: ${rawCategory}`;
-    return { pair: pair.toUpperCase(), commutator, category, ...(buffer ? { buffer: buffer.toUpperCase() } : {}) };
+    return {
+      pair: pair.toUpperCase(),
+      commutator,
+      category,
+      ...(buffer ? { buffer: buffer.toUpperCase() } : {}),
+    };
   });
 }
 
@@ -57,6 +80,8 @@ export function parseParityFile(content: string): ParsedFile<ParityRow> {
   return mapRows<ParityRow>(content, "name", ({ cells }) => {
     const [name, algorithm] = cells;
     if (cells.length > 2) return "Too many columns; expected: name, algorithm";
-    return name && algorithm ? { name, algorithm } : "Expected: name, algorithm";
+    return name && algorithm
+      ? { name, algorithm }
+      : "Expected: name, algorithm";
   });
 }

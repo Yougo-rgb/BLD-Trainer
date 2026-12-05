@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EditCardUseCase } from "../../application/EditCardUseCase.ts";
-import { ImportDataUseCase, type ImportKind, type ImportReport } from "../../application/ImportDataUseCase.ts";
+import {
+  ImportDataUseCase,
+  type ImportKind,
+  type ImportReport,
+} from "../../application/ImportDataUseCase.ts";
 import { RecordAttemptUseCase } from "../../application/RecordAttemptUseCase.ts";
 import { RecordSolveUseCase } from "../../application/RecordSolveUseCase.ts";
 import type { SyncState } from "../../application/SyncUseCase.ts";
@@ -13,7 +17,11 @@ import {
   type UserSettings,
 } from "../../domain/models.ts";
 import { findAlgorithmError } from "../../infrastructure/algorithms.ts";
-import { indexedDbRepository, settingsRepository, syncStateRepository } from "../../infrastructure/storage.ts";
+import {
+  indexedDbRepository,
+  settingsRepository,
+  syncStateRepository,
+} from "../../infrastructure/storage.ts";
 
 const importData = new ImportDataUseCase(findAlgorithmError);
 const recordAttempt = new RecordAttemptUseCase();
@@ -41,13 +49,19 @@ export function useAppStore() {
 
   // Nothing is saved until loading succeeds, so a failed read can never overwrite stored data.
   useEffect(() => {
-    Promise.all([indexedDbRepository.loadDatabase(), syncStateRepository.load<SyncState>()]).then(
+    Promise.all([
+      indexedDbRepository.loadDatabase(),
+      syncStateRepository.load<SyncState>(),
+    ]).then(
       ([stored, storedSync]) => {
         setSyncState(storedSync);
         setDatabase(stored);
         setIsLoaded(true);
       },
-      () => setStorageError("Could not read the stored data. Nothing has been changed; reload to retry."),
+      () =>
+        setStorageError(
+          "Could not read the stored data. Nothing has been changed; reload to retry.",
+        ),
     );
   }, []);
 
@@ -55,15 +69,25 @@ export function useAppStore() {
     if (!isLoaded) return;
     indexedDbRepository.saveDatabase(database).then(
       () => setStorageError(""),
-      () => setStorageError("Could not save: browser storage is full or blocked. Export your data now."),
+      () =>
+        setStorageError(
+          "Could not save: browser storage is full or blocked. Export your data now.",
+        ),
     );
   }, [database, isLoaded]);
 
-  useEffect(() => persist(() => settingsRepository.saveSettings(settings)), [settings, persist]);
-  useEffect(() => persist(() => settingsRepository.saveBackup(backup)), [backup, persist]);
+  useEffect(
+    () => persist(() => settingsRepository.saveSettings(settings)),
+    [settings, persist],
+  );
+  useEffect(
+    () => persist(() => settingsRepository.saveBackup(backup)),
+    [backup, persist],
+  );
 
   const updateSettings = useCallback(
-    (changes: Partial<UserSettings>) => setSettings((current) => ({ ...current, ...changes })),
+    (changes: Partial<UserSettings>) =>
+      setSettings((current) => ({ ...current, ...changes })),
     [],
   );
 
@@ -74,7 +98,9 @@ export function useAppStore() {
 
   const record = useCallback(
     (cardId: string, attempt: AttemptRecord) =>
-      setDatabase((current) => recordAttempt.execute(current, cardId, attempt, settings)),
+      setDatabase((current) =>
+        recordAttempt.execute(current, cardId, attempt, settings),
+      ),
     [settings],
   );
 
@@ -86,22 +112,30 @@ export function useAppStore() {
   }, []);
 
   const deleteSolve = useCallback(
-    (solveId: string) => setDatabase((current) => recordSolve.delete(current, solveId)),
+    (solveId: string) =>
+      setDatabase((current) => recordSolve.delete(current, solveId)),
     [],
   );
 
   /** Imports are queued so that two quick file selections cannot overwrite each other. */
-  const importFile = useCallback((kind: ImportKind, content: string): Promise<ImportReport> => {
-    const run = importChain.current.then(async () => {
-      const result = await importData.execute(kind, content, latest.current);
-      latest.current = { ...latest.current, database: result.database, backup: result.backup };
-      setDatabase(result.database);
-      setBackup(result.backup);
-      return result.report;
-    });
-    importChain.current = run.catch(() => undefined);
-    return run;
-  }, []);
+  const importFile = useCallback(
+    (kind: ImportKind, content: string): Promise<ImportReport> => {
+      const run = importChain.current.then(async () => {
+        const result = await importData.execute(kind, content, latest.current);
+        latest.current = {
+          ...latest.current,
+          database: result.database,
+          backup: result.backup,
+        };
+        setDatabase(result.database);
+        setBackup(result.backup);
+        return result.report;
+      });
+      importChain.current = run.catch(() => undefined);
+      return run;
+    },
+    [],
+  );
 
   const takeSnapshot = useCallback(
     (): Snapshot => ({
@@ -120,7 +154,11 @@ export function useAppStore() {
   /** Persists the data before returning: a sync base must never be newer than the stored data. */
   const applySnapshot = useCallback(async (snapshot: Snapshot) => {
     await indexedDbRepository.saveDatabase(snapshot.database);
-    latest.current = { database: snapshot.database, settings: snapshot.settings, backup: snapshot.rawImports };
+    latest.current = {
+      database: snapshot.database,
+      settings: snapshot.settings,
+      backup: snapshot.rawImports,
+    };
     setDatabase(snapshot.database);
     setSettings(snapshot.settings);
     setBackup(snapshot.rawImports);

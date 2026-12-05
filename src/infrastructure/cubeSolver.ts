@@ -17,15 +17,20 @@ export const cubingScrambleSolver: ScrambleSolver = {
       CORNERS: state.corners,
       CENTERS: solved.patternData["CENTERS"]!,
     });
-    const scramble = (await experimentalSolve3x3x3IgnoringCenters(target)).invert();
+    const scramble = (
+      await experimentalSolve3x3x3IgnoringCenters(target)
+    ).invert();
 
-    const reached = solved.applyAlg(Alg.fromString(scramble.toString())).patternData;
+    const reached = solved.applyAlg(
+      Alg.fromString(scramble.toString()),
+    ).patternData;
     for (const orbit of ["EDGES", "CORNERS"] as const) {
       const expected = orbit === "EDGES" ? state.edges : state.corners;
       const matches =
         String(reached[orbit]!.pieces) === String(expected.pieces) &&
         String(reached[orbit]!.orientation) === String(expected.orientation);
-      if (!matches) throw new Error("Solver output does not reproduce the requested state");
+      if (!matches)
+        throw new Error("Solver output does not reproduce the requested state");
     }
     return scramble.toString();
   },

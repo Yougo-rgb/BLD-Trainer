@@ -33,7 +33,10 @@ export function registerServiceWorker(): void {
     announce(registration.waiting);
     registration.addEventListener("updatefound", () => {
       const worker = registration.installing;
-      worker?.addEventListener("statechange", () => worker.state === "installed" && announce(worker));
+      worker?.addEventListener(
+        "statechange",
+        () => worker.state === "installed" && announce(worker),
+      );
     });
   });
   // Asks the browser not to evict the training history when disk space runs low.
@@ -41,7 +44,11 @@ export function registerServiceWorker(): void {
 }
 
 function applyUpdate(): void {
-  navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload(), { once: true });
+  navigator.serviceWorker.addEventListener(
+    "controllerchange",
+    () => window.location.reload(),
+    { once: true },
+  );
   waitingWorker?.postMessage("skip-waiting");
 }
 
@@ -59,5 +66,10 @@ export function usePwa() {
     listener();
     return () => void listeners.delete(listener);
   }, []);
-  return { canInstall: installPrompt !== undefined, install, hasUpdate: waitingWorker !== undefined, applyUpdate };
+  return {
+    canInstall: installPrompt !== undefined,
+    install,
+    hasUpdate: waitingWorker !== undefined,
+    applyUpdate,
+  };
 }

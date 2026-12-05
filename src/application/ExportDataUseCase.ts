@@ -1,4 +1,8 @@
-import type { CardDatabase, RawImportBackup, UserSettings } from "../domain/models.ts";
+import type {
+  CardDatabase,
+  RawImportBackup,
+  UserSettings,
+} from "../domain/models.ts";
 
 export interface ExportFile {
   fileName: string;
@@ -16,7 +20,12 @@ function toCsv(rows: (string | number | boolean)[][]): string {
 }
 
 export class ExportDataUseCase {
-  serializeBackup(database: CardDatabase, settings: UserSettings, rawImports: RawImportBackup, now: number): string {
+  serializeBackup(
+    database: CardDatabase,
+    settings: UserSettings,
+    rawImports: RawImportBackup,
+    now: number,
+  ): string {
     const payload = {
       format: "bld-trainer-export",
       version: 2,
@@ -28,8 +37,16 @@ export class ExportDataUseCase {
     return JSON.stringify(payload);
   }
 
-  fullBackup(database: CardDatabase, settings: UserSettings, rawImports: RawImportBackup, now: number): ExportFile {
-    return { fileName: "bld-trainer-backup.json", content: this.serializeBackup(database, settings, rawImports, now) };
+  fullBackup(
+    database: CardDatabase,
+    settings: UserSettings,
+    rawImports: RawImportBackup,
+    now: number,
+  ): ExportFile {
+    return {
+      fileName: "bld-trainer-backup.json",
+      content: this.serializeBackup(database, settings, rawImports, now),
+    };
   }
 
   attemptsCsv(database: CardDatabase): ExportFile {
@@ -44,8 +61,19 @@ export class ExportDataUseCase {
         a.isSuccess,
       ]),
     );
-    const header = ["pair", "category", "mode", "source", "date", "duration_ms", "success"];
-    return { fileName: "bld-trainer-attempts.csv", content: toCsv([header, ...rows]) };
+    const header = [
+      "pair",
+      "category",
+      "mode",
+      "source",
+      "date",
+      "duration_ms",
+      "success",
+    ];
+    return {
+      fileName: "bld-trainer-attempts.csv",
+      content: toCsv([header, ...rows]),
+    };
   }
 
   solvesCsv(database: CardDatabase): ExportFile {
@@ -58,9 +86,24 @@ export class ExportDataUseCase {
       s.totalMs,
       s.memoMs ?? "",
       s.executionMs ?? "",
-      s.commutatorSplits.map((c) => `${c.kind}:${c.label}:${c.durationMs}`).join(" "),
+      s.commutatorSplits
+        .map((c) => `${c.kind}:${c.label}:${c.durationMs}`)
+        .join(" "),
     ]);
-    const header = ["date", "mode", "parity", "scramble", "success", "total_ms", "memo_ms", "execution_ms", "splits"];
-    return { fileName: "bld-trainer-solves.csv", content: toCsv([header, ...rows]) };
+    const header = [
+      "date",
+      "mode",
+      "parity",
+      "scramble",
+      "success",
+      "total_ms",
+      "memo_ms",
+      "execution_ms",
+      "splits",
+    ];
+    return {
+      fileName: "bld-trainer-solves.csv",
+      content: toCsv([header, ...rows]),
+    };
   }
 }

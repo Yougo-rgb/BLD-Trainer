@@ -1,4 +1,9 @@
-import { createEmptyDatabase, type CardDatabase, type RawImportBackup, type UserSettings } from "../domain/models.ts";
+import {
+  createEmptyDatabase,
+  type CardDatabase,
+  type RawImportBackup,
+  type UserSettings,
+} from "../domain/models.ts";
 import { SPEFFZ_SCHEME } from "../domain/letterScheme.ts";
 import { MILLISECONDS_PER_DAY } from "../domain/time.ts";
 import { DEFAULT_SLOWEST_CARD_COUNT } from "../domain/scheduler.ts";
@@ -57,7 +62,8 @@ function write(key: string, value: unknown): void {
 export const settingsRepository: SettingsRepository = {
   loadSettings: () => read(KEYS.settings, createDefaultSettings(Date.now())),
   saveSettings: (settings) => write(KEYS.settings, settings),
-  loadBackup: () => read(KEYS.backup, { wordsRaw: "", commutatorsRaw: "", parityRaw: "" }),
+  loadBackup: () =>
+    read(KEYS.backup, { wordsRaw: "", commutatorsRaw: "", parityRaw: "" }),
   saveBackup: (backup) => write(KEYS.backup, backup),
 };
 
@@ -77,7 +83,8 @@ let connection: Promise<IDBDatabase> | undefined;
 function openConnection(): Promise<IDBDatabase> {
   connection ??= new Promise((resolve, reject) => {
     const request = indexedDB.open(INDEXED_DB_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore(STORE_NAME);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -88,7 +95,9 @@ const SYNC_STATE_KEY = "sync";
 
 async function readValue<T>(key: string): Promise<T | undefined> {
   const db = await openConnection();
-  return requestResult<T | undefined>(db.transaction(STORE_NAME).objectStore(STORE_NAME).get(key));
+  return requestResult<T | undefined>(
+    db.transaction(STORE_NAME).objectStore(STORE_NAME).get(key),
+  );
 }
 
 async function writeValue(key: string, value: unknown): Promise<void> {
@@ -122,7 +131,10 @@ export const indexedDbRepository: DatabaseRepository = {
     // First launch after V1: copy the localStorage database. The original is left in place as a fallback.
     const legacy = localStorage.getItem(KEYS.legacyDatabase);
     const migrated = legacy
-      ? { ...createEmptyDatabase(), ...(JSON.parse(legacy) as Partial<CardDatabase>) }
+      ? {
+          ...createEmptyDatabase(),
+          ...(JSON.parse(legacy) as Partial<CardDatabase>),
+        }
       : createEmptyDatabase();
     await this.saveDatabase(migrated);
     return migrated;

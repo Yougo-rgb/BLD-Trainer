@@ -1,4 +1,9 @@
-import { buildCardId, type AttemptRecord, type CardDatabase, type SolveRecord } from "../domain/models.ts";
+import {
+  buildCardId,
+  type AttemptRecord,
+  type CardDatabase,
+  type SolveRecord,
+} from "../domain/models.ts";
 import { recentAverageMs } from "../domain/statistics.ts";
 
 const STANDARD_BUFFERS = { edges: "UF", corners: "UFR" } as const;
@@ -21,7 +26,11 @@ export class RecordSolveUseCase {
     for (const split of solve.isSuccess ? solve.commutatorSplits : []) {
       if (split.kind === "parity") continue;
       const card = cards[buildCardId("3x3x3", split.kind, split.label)];
-      if (!card?.commutator || (card.buffer && card.buffer !== STANDARD_BUFFERS[split.kind])) continue;
+      if (
+        !card?.commutator ||
+        (card.buffer && card.buffer !== STANDARD_BUFFERS[split.kind])
+      )
+        continue;
 
       const attempt: AttemptRecord = {
         timestamp: solve.timestamp,
@@ -35,12 +44,18 @@ export class RecordSolveUseCase {
       cards[card.id] = {
         ...card,
         attempts,
-        scheduling: { ...card.scheduling, averageTimeMs: recentAverageMs(attempts) },
+        scheduling: {
+          ...card.scheduling,
+          averageTimeMs: recentAverageMs(attempts),
+        },
       };
       matchedSplitCount++;
     }
 
-    return { database: { ...database, cards, solves: [...database.solves, solve] }, matchedSplitCount };
+    return {
+      database: { ...database, cards, solves: [...database.solves, solve] },
+      matchedSplitCount,
+    };
   }
 
   delete(database: CardDatabase, solveId: string): CardDatabase {
@@ -48,10 +63,17 @@ export class RecordSolveUseCase {
       Object.entries(database.cards).map(([id, card]) => {
         const attempts = card.attempts.filter((a) => a.solveId !== solveId);
         if (attempts.length === card.attempts.length) return [id, card];
-        const scheduling = { ...card.scheduling, averageTimeMs: recentAverageMs(attempts) };
+        const scheduling = {
+          ...card.scheduling,
+          averageTimeMs: recentAverageMs(attempts),
+        };
         return [id, { ...card, attempts, scheduling }];
       }),
     );
-    return { ...database, cards, solves: database.solves.filter((solve) => solve.id !== solveId) };
+    return {
+      ...database,
+      cards,
+      solves: database.solves.filter((solve) => solve.id !== solveId),
+    };
   }
 }

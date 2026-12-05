@@ -1,4 +1,9 @@
-import type { CardDatabase, CardFilter, TrainingMode, UserSettings } from "../domain/models.ts";
+import type {
+  CardDatabase,
+  CardFilter,
+  TrainingMode,
+  UserSettings,
+} from "../domain/models.ts";
 import {
   buildQueueEntries,
   calculateDailyReviewQuota,
@@ -25,7 +30,11 @@ export class ScheduleSessionUseCase {
   ): SessionPlan {
     const allCards = Object.values(database.cards);
     const filtered = filterCards(allCards, filter, settings.slowestCardCount);
-    const entries = buildQueueEntries(filtered, mode, database.mustPracticeWords);
+    const entries = buildQueueEntries(
+      filtered,
+      mode,
+      database.mustPracticeWords,
+    );
     return {
       next: selectNextEntry(entries, now, previousCardId),
       queueSize: entries.length,

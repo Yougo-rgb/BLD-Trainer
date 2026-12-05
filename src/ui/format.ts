@@ -10,5 +10,7 @@ export function toDateInputValue(timestamp: number): string {
 
 export function fromDateInputValue(value: string): number | undefined {
   const [year, month, day] = value.split("-").map(Number);
-  return year && month && day ? new Date(year, month - 1, day).getTime() : undefined;
+  return year && month && day
+    ? new Date(year, month - 1, day).getTime()
+    : undefined;
 }

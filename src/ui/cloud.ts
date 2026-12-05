@@ -11,20 +11,31 @@ import { createDefaultSettings } from "../infrastructure/storage.ts";
 export const exportData = new ExportDataUseCase();
 export const restoreBackup = new RestoreBackupUseCase(findAlgorithmError);
 
-export const parseSnapshot = (content: string) => restoreBackup.parse(content, createDefaultSettings(Date.now()));
+export const parseSnapshot = (content: string) =>
+  restoreBackup.parse(content, createDefaultSettings(Date.now()));
 
 export const syncData = new SyncUseCase(parseSnapshot, (snapshot: Snapshot) =>
-  exportData.serializeBackup(snapshot.database, snapshot.settings, snapshot.rawImports, Date.now()),
+  exportData.serializeBackup(
+    snapshot.database,
+    snapshot.settings,
+    snapshot.rawImports,
+    Date.now(),
+  ),
 );
 
 // A WCA backend is added to this list; the sync panel renders whatever is registered here.
-export const cloudBackends: CloudBackend[] = [createGoogleDriveBackend(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "")];
+export const cloudBackends: CloudBackend[] = [
+  createGoogleDriveBackend(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""),
+];
 
 // Access tokens are kept in memory only, so a reload requires signing in again.
 let activeSession: { backend: CloudBackend; session: AuthSession } | undefined;
 
 export const sessionHolder = {
-  get: () => (activeSession && activeSession.session.expiresAt > Date.now() ? activeSession : undefined),
+  get: () =>
+    activeSession && activeSession.session.expiresAt > Date.now()
+      ? activeSession
+      : undefined,
   set: (value: typeof activeSession) => {
     activeSession = value;
   },

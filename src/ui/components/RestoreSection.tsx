@@ -9,7 +9,8 @@ export function RestoreSection({ store }: { store: AppStore }) {
   const [status, setStatus] = useState("");
   const [decision, setDecision] = useState<Decision>();
 
-  const report = (failure: unknown) => setStatus(failure instanceof Error ? failure.message : String(failure));
+  const report = (failure: unknown) =>
+    setStatus(failure instanceof Error ? failure.message : String(failure));
 
   const apply = async (snapshot: Snapshot, message: string) => {
     setDecision(undefined);
@@ -32,19 +33,28 @@ export function RestoreSection({ store }: { store: AppStore }) {
       const incoming = await parseSnapshot(await file.text());
       const local = store.takeSnapshot();
       // An empty app has nothing to protect, so the file is restored directly.
-      if (Object.keys(local.database.cards).length === 0 && local.database.solves.length === 0) {
+      if (
+        Object.keys(local.database.cards).length === 0 &&
+        local.database.solves.length === 0
+      ) {
         return replace(incoming);
       }
       setStatus("");
       setDecision({
         title: "Import backup file",
         incomingName: "File",
-        conflicts: mergeSnapshots(local, incoming, undefined, "local").conflicts,
+        conflicts: mergeSnapshots(local, incoming, undefined, "local")
+          .conflicts,
         warnings: [],
         overwriteLabel: "Replace this device with the file",
         onMerge: (preferred) =>
-          void apply(mergeSnapshots(store.takeSnapshot(), incoming, undefined, preferred).merged, "Backup merged."),
-        onOverwrite: () => void replace(keepDeviceSettings(incoming, local)).catch(report),
+          void apply(
+            mergeSnapshots(store.takeSnapshot(), incoming, undefined, preferred)
+              .merged,
+            "Backup merged.",
+          ),
+        onOverwrite: () =>
+          void replace(keepDeviceSettings(incoming, local)).catch(report),
         onCancel: () => setDecision(undefined),
       });
     } catch (failure) {

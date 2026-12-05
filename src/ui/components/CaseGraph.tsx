@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { listCaseHistories, type CaseCategory } from "../../domain/caseHistory.ts";
+import {
+  listCaseHistories,
+  type CaseCategory,
+} from "../../domain/caseHistory.ts";
 import type { CardDatabase } from "../../domain/models.ts";
 import { LineChart } from "./LineChart.tsx";
 
@@ -16,7 +19,10 @@ export function CaseGraph({ database }: { database: CardDatabase }) {
   const [category, setCategory] = useState<CaseCategory>("all");
   const [selectedKey, setSelectedKey] = useState("");
   const cases = listCaseHistories(database, category);
-  const selected = cases.find((c) => c.key === selectedKey) ?? cases.find((c) => c.attemptCount > 0) ?? cases[0];
+  const selected =
+    cases.find((c) => c.key === selectedKey) ??
+    cases.find((c) => c.attemptCount > 0) ??
+    cases[0];
 
   return (
     <>
@@ -39,7 +45,11 @@ export function CaseGraph({ database }: { database: CardDatabase }) {
         </label>
         <label>
           Case
-          <select value={selected?.key ?? ""} disabled={!selected} onChange={(e) => setSelectedKey(e.target.value)}>
+          <select
+            value={selected?.key ?? ""}
+            disabled={!selected}
+            onChange={(e) => setSelectedKey(e.target.value)}
+          >
             {!selected && <option value="">No cases in this category</option>}
             {cases.map((c) => (
               <option key={c.key} value={c.key}>
@@ -59,7 +69,10 @@ export function CaseGraph({ database }: { database: CardDatabase }) {
             title={`${selected.label}: seconds per successful attempt`}
             series={selected.series.map((s) => ({
               name: s.name,
-              points: s.points.map((p) => ({ x: p.order, valueMs: p.durationMs })),
+              points: s.points.map((p) => ({
+                x: p.order,
+                valueMs: p.durationMs,
+              })),
             }))}
             formatX={(x) => `#${x}`}
           />

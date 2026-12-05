@@ -40,7 +40,15 @@ export function App() {
   const [isTiming, setIsTiming] = useState(false);
 
   const plan = useMemo(
-    () => scheduleSession.execute(database, settings, mode, filter, Date.now(), previousCardId),
+    () =>
+      scheduleSession.execute(
+        database,
+        settings,
+        mode,
+        filter,
+        Date.now(),
+        previousCardId,
+      ),
     // Unrelated settings changes must not reshuffle the upcoming card.
     [
       database,
@@ -53,26 +61,53 @@ export function App() {
       tab,
     ],
   );
-  const matchingCards = filterCards(Object.values(database.cards), filter, settings.slowestCardCount);
-  const activeEntries = buildQueueEntries(matchingCards, mode, database.mustPracticeWords);
+  const matchingCards = filterCards(
+    Object.values(database.cards),
+    filter,
+    settings.slowestCardCount,
+  );
+  const activeEntries = buildQueueEntries(
+    matchingCards,
+    mode,
+    database.mustPracticeWords,
+  );
   const { hasUpdate, applyUpdate } = usePwa();
 
   useEffect(() => {
     document.documentElement.dataset["theme"] = settings.theme;
     // Colours the system bars of the installed app to match the header.
-    const headerColor = getComputedStyle(document.documentElement).getPropertyValue("--bg-secondary").trim();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", headerColor);
+    const headerColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--bg-secondary")
+      .trim();
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", headerColor);
   }, [settings.theme]);
 
-  useEffect(() => setScramble(undefined), [settings.cubeOrientationRotation, settings.letterScheme]);
+  useEffect(
+    () => setScramble(undefined),
+    [settings.cubeOrientationRotation, settings.letterScheme],
+  );
 
-  const toggleTheme = () => updateSettings({ theme: settings.theme === "light" ? "dark" : "light" });
+  const toggleTheme = () =>
+    updateSettings({ theme: settings.theme === "light" ? "dark" : "light" });
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       const target = event.target as Element;
-      if (event.code === "Space" && !target.matches("input, textarea, select, button")) event.preventDefault();
-      if (event.type !== "keydown" || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (
+        event.code === "Space" &&
+        !target.matches("input, textarea, select, button")
+      )
+        event.preventDefault();
+      if (
+        event.type !== "keydown" ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
       if (target.matches("input, textarea, select")) return;
       const requested = TABS[Number(event.key) - 1];
       // Leaving the tab would discard a running timer.
@@ -95,7 +130,9 @@ export function App() {
   );
 
   if (!store.isLoaded) {
-    return <div className="loading">{store.storageError || "Loading data..."}</div>;
+    return (
+      <div className="loading">{store.storageError || "Loading data..."}</div>
+    );
   }
 
   return (
@@ -120,13 +157,18 @@ export function App() {
         </button>
       </header>
       <div className="banners">
-        {store.storageError && <div className="warning banner">{store.storageError}</div>}
+        {store.storageError && (
+          <div className="warning banner">{store.storageError}</div>
+        )}
         {hasUpdate && !isTiming && (
           <div className="banner">
-            A new version is ready. <button onClick={applyUpdate}>Reload to update</button>
+            A new version is ready.{" "}
+            <button onClick={applyUpdate}>Reload to update</button>
           </div>
         )}
-        {!isTiming && <SyncReminder store={store} onOpen={() => setTab("settings")} />}
+        {!isTiming && (
+          <SyncReminder store={store} onOpen={() => setTab("settings")} />
+        )}
       </div>
       <aside inert={isTiming}>{filterPanel}</aside>
       <main>
@@ -143,7 +185,12 @@ export function App() {
           />
         )}
         {tab === "scramble" && (
-          <ScramblePanel store={store} scramble={scramble} onScrambleChange={setScramble} onBusyChange={setIsTiming} />
+          <ScramblePanel
+            store={store}
+            scramble={scramble}
+            onScrambleChange={setScramble}
+            onBusyChange={setIsTiming}
+          />
         )}
         {tab === "data" && <DataPanel store={store} />}
         {tab === "filters" && filterPanel}

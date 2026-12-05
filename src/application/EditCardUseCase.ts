@@ -27,8 +27,13 @@ export class EditCardUseCase {
     return algorithm ? this.findAlgorithmError(algorithm, "3x3x3") : undefined;
   }
 
-  create(database: CardDatabase, category: CardCategory, rawPair: string): CardDatabase {
-    const pair = category === "parity" ? rawPair.trim() : rawPair.trim().toUpperCase();
+  create(
+    database: CardDatabase,
+    category: CardCategory,
+    rawPair: string,
+  ): CardDatabase {
+    const pair =
+      category === "parity" ? rawPair.trim() : rawPair.trim().toUpperCase();
     const id = buildCardId("3x3x3", category, pair);
     if (!pair || database.cards[id]) return database;
     const word = category === "parity" ? undefined : database.wordsByPair[pair];
@@ -55,14 +60,21 @@ export class EditCardUseCase {
     cards[cardId] = {
       ...rest,
       ...(edit.commutator.trim() ? { commutator: edit.commutator.trim() } : {}),
-      ...(edit.buffer.trim() ? { buffer: edit.buffer.trim().toUpperCase() } : {}),
+      ...(edit.buffer.trim()
+        ? { buffer: edit.buffer.trim().toUpperCase() }
+        : {}),
     };
 
     if (target.category !== "parity") {
       if (word) wordsByPair[target.pair] = word;
       else delete wordsByPair[target.pair];
       for (const card of Object.values(cards)) {
-        if (card.puzzle !== target.puzzle || card.pair !== target.pair || card.category === "parity") continue;
+        if (
+          card.puzzle !== target.puzzle ||
+          card.pair !== target.pair ||
+          card.category === "parity"
+        )
+          continue;
         const { word: _word, ...withoutWord } = card;
         cards[card.id] = word ? { ...withoutWord, word } : withoutWord;
       }
@@ -74,33 +86,59 @@ export class EditCardUseCase {
     const { [cardId]: removed, ...cards } = database.cards;
     if (!removed) return database;
     const wordsByPair = { ...database.wordsByPair };
-    const isPairStillUsed = Object.values(cards).some((c) => c.pair === removed.pair && c.category !== "parity");
+    const isPairStillUsed = Object.values(cards).some(
+      (c) => c.pair === removed.pair && c.category !== "parity",
+    );
     if (!isPairStillUsed) delete wordsByPair[removed.pair];
     return { ...database, cards, wordsByPair };
   }
 
-  removeAttempt(database: CardDatabase, cardId: string, attemptIndex: number): CardDatabase {
+  removeAttempt(
+    database: CardDatabase,
+    cardId: string,
+    attemptIndex: number,
+  ): CardDatabase {
     const card = database.cards[cardId];
     if (!card) return database;
     const attempts = card.attempts.filter((_, index) => index !== attemptIndex);
     // TODO: replay the remaining history to rebuild ease and interval, not only the average.
-    const scheduling = { ...card.scheduling, averageTimeMs: recentAverageMs(attempts) };
-    return { ...database, cards: { ...database.cards, [cardId]: { ...card, attempts, scheduling } } };
+    const scheduling = {
+      ...card.scheduling,
+      averageTimeMs: recentAverageMs(attempts),
+    };
+    return {
+      ...database,
+      cards: { ...database.cards, [cardId]: { ...card, attempts, scheduling } },
+    };
   }
 
-  toggleMustPractice(database: CardDatabase, cardId: string, target: "word" | "algorithm"): CardDatabase {
+  toggleMustPractice(
+    database: CardDatabase,
+    cardId: string,
+    target: "word" | "algorithm",
+  ): CardDatabase {
     const card = database.cards[cardId];
     if (!card) return database;
     const isMarked =
-      target === "word" ? database.mustPracticeWords[card.pair] === true : card.isMustPractice === true;
+      target === "word"
+        ? database.mustPracticeWords[card.pair] === true
+        : card.isMustPractice === true;
     // A newly marked card becomes due now instead of waiting out its current interval.
-    const scheduling = isMarked ? card.scheduling : { ...card.scheduling, nextReviewTimestamp: 0 };
+    const scheduling = isMarked
+      ? card.scheduling
+      : { ...card.scheduling, nextReviewTimestamp: 0 };
     const cards = {
       ...database.cards,
-      [cardId]: { ...card, scheduling, ...(target === "algorithm" ? { isMustPractice: !isMarked } : {}) },
+      [cardId]: {
+        ...card,
+        scheduling,
+        ...(target === "algorithm" ? { isMustPractice: !isMarked } : {}),
+      },
     };
     const mustPracticeWords =
-      target === "word" ? { ...database.mustPracticeWords, [card.pair]: !isMarked } : database.mustPracticeWords;
+      target === "word"
+        ? { ...database.mustPracticeWords, [card.pair]: !isMarked }
+        : database.mustPracticeWords;
     return { ...database, cards, mustPracticeWords };
   }
 }

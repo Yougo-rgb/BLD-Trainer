@@ -15,19 +15,35 @@ export interface Decision {
   onCancel: () => void;
 }
 
-export function DecisionDialog({ decision, store }: { decision: Decision; store: AppStore }) {
+export function DecisionDialog({
+  decision,
+  store,
+}: {
+  decision: Decision;
+  store: AppStore;
+}) {
   const [preferred, setPreferred] = useState<ConflictSide>("local");
   const { conflicts, incomingName } = decision;
 
   const saveSafetyCopy = () => {
     const { database, settings, rawImports } = store.takeSnapshot();
-    const { fileName, content } = exportData.fullBackup(database, settings, rawImports, Date.now());
+    const { fileName, content } = exportData.fullBackup(
+      database,
+      settings,
+      rawImports,
+      Date.now(),
+    );
     downloadTextFile(fileName, content);
   };
 
   return (
     <div className="overlay">
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={decision.title}>
+      <div
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={decision.title}
+      >
         <h2>{decision.title}</h2>
         <p>Merge keeps the attempts and solves from both sides.</p>
         {decision.warnings.map((warning) => (
@@ -37,13 +53,26 @@ export function DecisionDialog({ decision, store }: { decision: Decision; store:
         ))}
         {conflicts.length > 0 && (
           <>
-            <p>Values that differ: {conflicts.length}. Only one version of each can be kept. When merging, use:</p>
+            <p>
+              Values that differ: {conflicts.length}. Only one version of each
+              can be kept. When merging, use:
+            </p>
             <label className="checkbox">
-              <input type="radio" name="side" checked={preferred === "local"} onChange={() => setPreferred("local")} />
+              <input
+                type="radio"
+                name="side"
+                checked={preferred === "local"}
+                onChange={() => setPreferred("local")}
+              />
               This device
             </label>
             <label className="checkbox">
-              <input type="radio" name="side" checked={preferred === "remote"} onChange={() => setPreferred("remote")} />
+              <input
+                type="radio"
+                name="side"
+                checked={preferred === "remote"}
+                onChange={() => setPreferred("remote")}
+              />
               {incomingName}
             </label>
             <div className="table-wrap conflicts">
@@ -69,13 +98,23 @@ export function DecisionDialog({ decision, store }: { decision: Decision; store:
           </>
         )}
         <div className="row">
-          <button className="primary" onClick={() => decision.onMerge(preferred)}>
+          <button
+            className="primary"
+            onClick={() => decision.onMerge(preferred)}
+          >
             Merge both
           </button>
-          <button onClick={() => window.confirm(`${decision.overwriteLabel}?`) && decision.onOverwrite()}>
+          <button
+            onClick={() =>
+              window.confirm(`${decision.overwriteLabel}?`) &&
+              decision.onOverwrite()
+            }
+          >
             {decision.overwriteLabel}
           </button>
-          <button onClick={saveSafetyCopy}>Download this device's backup</button>
+          <button onClick={saveSafetyCopy}>
+            Download this device's backup
+          </button>
           <button onClick={decision.onCancel}>Cancel</button>
         </div>
       </div>
